@@ -9,13 +9,16 @@ PostgreSQL schema and Row Level Security for multi-tenant businesses, tasks, and
 
 ## Apply locally
 
-From the repository root:
+From the `backend/` directory:
 
 ```bash
+cd backend
 supabase init   # only if supabase/config.toml does not exist yet
 supabase start  # local Postgres + Auth
 supabase db reset   # applies all files in supabase/migrations/
 ```
+
+For **Postgres-only** local schema (no Auth), use `docker compose up` — see [../README.md](../README.md).
 
 To push to a linked remote project without resetting:
 
