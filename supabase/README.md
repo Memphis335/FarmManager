@@ -1,0 +1,40 @@
+# Supabase migrations (Farm Manager)
+
+PostgreSQL schema and Row Level Security for multi-tenant businesses, tasks, and invitations.
+
+## Prerequisites
+
+- [Supabase CLI](https://supabase.com/docs/guides/cli) installed
+- Docker (for local `supabase start`) or a linked remote project
+
+## Apply locally
+
+From the repository root:
+
+```bash
+supabase init   # only if supabase/config.toml does not exist yet
+supabase start  # local Postgres + Auth
+supabase db reset   # applies all files in supabase/migrations/
+```
+
+To push to a linked remote project without resetting:
+
+```bash
+supabase link --project-ref <your-project-ref>
+supabase db push
+```
+
+## Migration order
+
+1. `20251031120000_initial_schema.sql` — tables, enums, indexes, `updated_at` triggers, profile-on-signup trigger  
+2. `20251031120001_rls_policies.sql` — helper functions, RLS policies, `get_invitation_by_token` RPC  
+
+## RLS overview
+
+- **Tenant boundary:** `is_active_member(business_id)` gates reads on businesses, memberships, invitations, tasks, and completions.  
+- **Writes:** owners/managers (`is_manager_or_owner`) manage memberships, invitations, and tasks; business row updates/deletes require `owner_id`.  
+- **Employees:** read tenant data; insert task completions when assigned (or managers for any member).  
+- **Invites:** authenticated managers see invitation rows; pre-auth invite preview uses `get_invitation_by_token(token)` (security definer, no broad anon table access).  
+- **Profiles:** users read/update self; read teammates who share an active membership.
+
+Use the **service role** key only on trusted servers for admin flows (e.g. bulk invite cleanup), never in the Flutter client.
