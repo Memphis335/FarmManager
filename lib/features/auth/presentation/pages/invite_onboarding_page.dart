@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../domain/invite_service.dart';
 import '../bloc/invite_onboarding_bloc.dart';
 
-/// Minimal invite deep-link screen (full UI in milestone 3).
-class InviteOnboardingPage extends StatefulWidget {
-  const InviteOnboardingPage({
+/// Invite deep-link onboarding (polished minimal flow).
+class InviteOnboardingScreen extends StatefulWidget {
+  const InviteOnboardingScreen({
     super.key,
     required this.token,
     required this.inviteService,
@@ -16,10 +17,10 @@ class InviteOnboardingPage extends StatefulWidget {
   final InviteService inviteService;
 
   @override
-  State<InviteOnboardingPage> createState() => _InviteOnboardingPageState();
+  State<InviteOnboardingScreen> createState() => _InviteOnboardingScreenState();
 }
 
-class _InviteOnboardingPageState extends State<InviteOnboardingPage> {
+class _InviteOnboardingScreenState extends State<InviteOnboardingScreen> {
   final _nameController = TextEditingController();
 
   @override
@@ -30,39 +31,72 @@ class _InviteOnboardingPageState extends State<InviteOnboardingPage> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return BlocProvider(
       create: (_) => InviteOnboardingBloc(widget.inviteService)
         ..add(InviteOnboardingStarted(widget.token)),
       child: Scaffold(
         appBar: AppBar(title: const Text('Join workspace')),
-        body: BlocBuilder<InviteOnboardingBloc, InviteOnboardingState>(
+        body: BlocConsumer<InviteOnboardingBloc, InviteOnboardingState>(
+          listener: (context, state) {
+            if (state is InviteOnboardingAccepted) {
+              context.go('/home');
+            }
+          },
           builder: (context, state) {
-            return switch (state) {
-              InviteOnboardingInitial() ||
-              InviteOnboardingLoading() =>
-                const Center(child: CircularProgressIndicator()),
-              InviteOnboardingLoaded(:final preview) ||
-              InviteOnboardingAccepting(:final preview) =>
-                _InviteForm(
-                  businessName: preview.businessName,
-                  role: preview.role.name,
-                  nameController: _nameController,
-                  busy: state is InviteOnboardingAccepting,
-                  onAccept: () => context.read<InviteOnboardingBloc>().add(
-                        InviteOnboardingAcceptRequested(
-                          fullName: _nameController.text.trim().isEmpty
-                              ? null
-                              : _nameController.text.trim(),
+            return Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: Card(
+                  elevation: 0,
+                  color: theme.colorScheme.surfaceContainerLow,
+                  margin: const EdgeInsets.all(24),
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: switch (state) {
+                      InviteOnboardingInitial() ||
+                      InviteOnboardingLoading() =>
+                        const Center(child: CircularProgressIndicator()),
+                      InviteOnboardingLoaded(:final preview) ||
+                      InviteOnboardingAccepting(:final preview) =>
+                        _InviteForm(
+                          businessName: preview.businessName,
+                          role: preview.role.name,
+                          contact: preview.contactInfo,
+                          nameController: _nameController,
+                          busy: state is InviteOnboardingAccepting,
+                          onSignIn: () => context.push('/login'),
+                          onAccept: () =>
+                              context.read<InviteOnboardingBloc>().add(
+                                    InviteOnboardingAcceptRequested(
+                                      fullName:
+                                          _nameController.text.trim().isEmpty
+                                              ? null
+                                              : _nameController.text.trim(),
+                                    ),
+                                  ),
                         ),
-                      ),
+                      InviteOnboardingAccepted(:final preview) => Text(
+                          'Welcome to ${preview.businessName}',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.titleMedium,
+                        ),
+                      InviteOnboardingFailure(:final message) => Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(message, textAlign: TextAlign.center),
+                            const SizedBox(height: 12),
+                            FilledButton(
+                              onPressed: () => context.go('/login'),
+                              child: const Text('Go to sign in'),
+                            ),
+                          ],
+                        ),
+                    },
+                  ),
                 ),
-              InviteOnboardingAccepted(:final preview) => Center(
-                  child: Text('Joined ${preview.businessName}'),
-                ),
-              InviteOnboardingFailure(:final message) => Center(
-                  child: Text(message, textAlign: TextAlign.center),
-                ),
-            };
+              ),
+            );
           },
         ),
       ),
@@ -74,48 +108,55 @@ class _InviteForm extends StatelessWidget {
   const _InviteForm({
     required this.businessName,
     required this.role,
+    required this.contact,
     required this.nameController,
     required this.onAccept,
+    required this.onSignIn,
     required this.busy,
   });
 
   final String businessName;
   final String role;
+  final String contact;
   final TextEditingController nameController;
   final VoidCallback onAccept;
+  final VoidCallback onSignIn;
   final bool busy;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('You were invited to $businessName as $role'),
-          const SizedBox(height: 16),
-          TextField(
-            controller: nameController,
-            decoration: const InputDecoration(labelText: 'Full name'),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          businessName,
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
+        const SizedBox(height: 8),
+        Text('Role: $role · Invite for $contact'),
+        const SizedBox(height: 16),
+        TextField(
+          controller: nameController,
+          decoration: const InputDecoration(
+            labelText: 'Your name',
+            border: OutlineInputBorder(),
           ),
-          const SizedBox(height: 24),
-          FilledButton(
-            onPressed: busy ? null : onAccept,
-            child: busy
-                ? const SizedBox(
-                    height: 18,
-                    width: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Text('Accept invitation'),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Sign in via OTP before accepting (AuthService).',
-            style: TextStyle(fontSize: 12),
-          ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton(onPressed: onSignIn, child: const Text('Sign in first')),
+        const SizedBox(height: 8),
+        FilledButton(
+          onPressed: busy ? null : onAccept,
+          child: busy
+              ? const SizedBox(
+                  height: 18,
+                  width: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text('Accept invitation'),
+        ),
+      ],
     );
   }
 }

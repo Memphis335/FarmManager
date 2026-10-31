@@ -1,82 +1,113 @@
-import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../bootstrap/app_dependencies.dart';
+import '../presentation/app_shell.dart';
+import '../session/session_cubit.dart';
+import 'auth_refresh_notifier.dart';
+import '../../features/auth/presentation/bloc/login_bloc.dart';
 import '../../features/auth/presentation/pages/invite_onboarding_page.dart';
-import '../../features/business/presentation/pages/placeholder_business_page.dart';
-import '../../features/tasks/presentation/pages/placeholder_tasks_page.dart';
+import '../../features/auth/presentation/pages/login_screen.dart';
+import '../../features/business/presentation/pages/employee_directory_screen.dart';
+import '../../features/tasks/presentation/pages/role_home_screen.dart';
+import '../../features/tasks/presentation/pages/task_builder_screen.dart';
+import '../../features/tasks/presentation/pages/task_detail_screen.dart';
 
 abstract final class AppRouter {
   static const invitePath = '/invite';
 
-  static GoRouter create(AppDependencies deps) {
+  static GoRouter create({
+    required AppDependencies deps,
+    required AuthRefreshNotifier refreshListenable,
+  }) {
     return GoRouter(
-      initialLocation: '/',
+      initialLocation: '/home',
+      refreshListenable: refreshListenable,
+      redirect: (context, state) {
+        final signedIn = deps.authService.isSignedIn;
+        final path = state.uri.path;
+
+        if (!signedIn && path != '/login' && !path.startsWith(invitePath)) {
+          return '/login';
+        }
+        if (signedIn && path == '/login') {
+          return '/home';
+        }
+        return null;
+      },
       routes: [
         GoRoute(
-          path: '/',
-          name: 'home',
-          builder: (context, state) => _HomeShell(deps: deps),
+          path: '/login',
+          name: 'login',
+          builder: (context, state) => BlocProvider(
+            create: (_) => LoginBloc(deps.authService),
+            child: const LoginScreen(),
+          ),
         ),
         GoRoute(
           path: invitePath,
           name: 'invite',
           builder: (context, state) {
             final token = state.uri.queryParameters['token'] ?? '';
-            return InviteOnboardingPage(
+            return InviteOnboardingScreen(
               token: token,
               inviteService: deps.inviteService,
             );
           },
         ),
         GoRoute(
-          path: '/business',
-          name: 'business',
-          builder: (context, state) => const PlaceholderBusinessPage(),
+          path: '/tasks/:taskId',
+          name: 'task-detail',
+          builder: (context, state) => TaskDetailScreen(
+            taskId: state.pathParameters['taskId']!,
+          ),
         ),
-        GoRoute(
-          path: '/tasks',
-          name: 'tasks',
-          builder: (context, state) => const PlaceholderTasksPage(),
-        ),
-      ],
-    );
-  }
-}
-
-class _HomeShell extends StatelessWidget {
-  const _HomeShell({required this.deps});
-
-  final AppDependencies deps;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Farm Manager')),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              'Backend services ready',
-              style: Theme.of(context).textTheme.titleLarge,
+        StatefulShellRoute.indexedStack(
+          builder: (context, state, navigationShell) {
+            return AppShell(deps: deps, navigationShell: navigationShell);
+          },
+          branches: [
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: '/home',
+                  name: 'home',
+                  builder: (context, state) => const RoleHomeScreen(),
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
-            Text(
-              deps.authService.isSignedIn ? 'Signed in' : 'Signed out',
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: '/team',
+                  name: 'team',
+                  redirect: (context, state) {
+                    final isManager =
+                        context.read<SessionCubit>().state.isManager;
+                    return isManager ? null : '/home';
+                  },
+                  builder: (context, state) =>
+                      const EmployeeDirectoryScreen(),
+                ),
+              ],
             ),
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed: () => context.go('/business'),
-              child: const Text('Business (stub)'),
-            ),
-            FilledButton(
-              onPressed: () => context.go('/tasks'),
-              child: const Text('Tasks (stub)'),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: '/tasks/new',
+                  name: 'task-new',
+                  redirect: (context, state) {
+                    final isManager =
+                        context.read<SessionCubit>().state.isManager;
+                    return isManager ? null : '/home';
+                  },
+                  builder: (context, state) => const TaskBuilderScreen(),
+                ),
+              ],
             ),
           ],
         ),
-      ),
+      ],
     );
   }
 }

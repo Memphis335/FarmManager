@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import 'core/bootstrap/app_dependencies.dart';
 import 'core/constants/app_constants.dart';
 import 'core/router/app_router.dart';
+import 'core/session/session_cubit.dart';
 import 'core/theme/app_theme.dart';
+import 'features/business/presentation/bloc/employee_directory_cubit.dart';
+import 'features/tasks/presentation/bloc/manager_dashboard_cubit.dart';
+import 'features/tasks/presentation/bloc/my_tasks_cubit.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -11,17 +17,82 @@ Future<void> main() async {
   runApp(FarmManagerApp(deps: deps));
 }
 
-class FarmManagerApp extends StatelessWidget {
+class FarmManagerApp extends StatefulWidget {
   const FarmManagerApp({super.key, required this.deps});
 
   final AppDependencies deps;
 
   @override
+  State<FarmManagerApp> createState() => _FarmManagerAppState();
+}
+
+class _FarmManagerAppState extends State<FarmManagerApp> {
+  late final SessionCubit _sessionCubit;
+  late final GoRouter _router;
+
+  @override
+  void initState() {
+    super.initState();
+    _sessionCubit = SessionCubit(
+      authService: widget.deps.authService,
+      businessService: widget.deps.businessService,
+    )..refresh();
+    widget.deps.authRefreshNotifier.addListener(_onAuthChanged);
+    _router = AppRouter.create(
+      deps: widget.deps,
+      refreshListenable: widget.deps.authRefreshNotifier,
+    );
+  }
+
+  void _onAuthChanged() {
+    _sessionCubit.refresh();
+  }
+
+  @override
+  void dispose() {
+    widget.deps.authRefreshNotifier.removeListener(_onAuthChanged);
+    _sessionCubit.close();
+    _router.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      title: AppConstants.appName,
-      theme: AppTheme.light(),
-      routerConfig: AppRouter.create(deps),
+    final deps = widget.deps;
+    return MultiRepositoryProvider(
+      providers: [
+        RepositoryProvider.value(value: deps.authService),
+        RepositoryProvider.value(value: deps.inviteService),
+        RepositoryProvider.value(value: deps.businessService),
+        RepositoryProvider.value(value: deps.taskService),
+        RepositoryProvider.value(value: deps.taskRepository),
+        RepositoryProvider.value(value: deps.offlineSyncService),
+      ],
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider.value(value: _sessionCubit),
+          BlocProvider(
+            create: (_) => ManagerDashboardCubit(
+              taskService: deps.taskService,
+              taskRepository: deps.taskRepository,
+            ),
+          ),
+          BlocProvider(
+            create: (_) => EmployeeDirectoryCubit(deps.businessService),
+          ),
+          BlocProvider(
+            create: (_) => MyTasksCubit(
+              taskService: deps.taskService,
+              taskRepository: deps.taskRepository,
+            ),
+          ),
+        ],
+        child: MaterialApp.router(
+          title: AppConstants.appName,
+          theme: AppTheme.light(),
+          routerConfig: _router,
+        ),
+      ),
     );
   }
 }

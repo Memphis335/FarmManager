@@ -88,6 +88,25 @@ class OfflineSyncService {
     _subscription = null;
   }
 
+  Future<int> countQueuedCompletions() async {
+    return _isar.localTaskCompletions
+        .filter()
+        .syncStatusEqualTo(SyncStatus.pending.toJson())
+        .count();
+  }
+
+  Future<int> countFailedCompletions() async {
+    return _isar.localTaskCompletions
+        .filter()
+        .syncStatusEqualTo(SyncStatus.failed.toJson())
+        .count();
+  }
+
+  Future<bool> isOnline() async {
+    final results = await _connectivity.checkConnectivity();
+    return results.any((r) => r != ConnectivityResult.none);
+  }
+
   Future<void> syncPendingCompletions() async {
     final pending = await _isar.localTaskCompletions
         .filter()

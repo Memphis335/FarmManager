@@ -3,11 +3,14 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../constants/app_constants.dart';
 import '../database/isar_database.dart';
+import '../router/auth_refresh_notifier.dart';
 import '../sync/offline_sync_service.dart';
 import '../../features/auth/data/auth_repository.dart';
 import '../../features/auth/data/invite_repository.dart';
 import '../../features/auth/domain/auth_service.dart';
 import '../../features/auth/domain/invite_service.dart';
+import '../../features/business/data/business_repository.dart';
+import '../../features/business/domain/business_service.dart';
 import '../../features/tasks/data/task_repository.dart';
 import '../../features/tasks/domain/task_service.dart';
 
@@ -16,21 +19,27 @@ class AppDependencies {
     required this.isar,
     required this.authRepository,
     required this.inviteRepository,
+    required this.businessRepository,
     required this.authService,
     required this.inviteService,
+    required this.businessService,
     required this.taskRepository,
     required this.taskService,
     required this.offlineSyncService,
+    required this.authRefreshNotifier,
   });
 
   final Isar isar;
   final AuthRepository authRepository;
   final InviteRepository inviteRepository;
+  final BusinessRepository businessRepository;
   final AuthService authService;
   final InviteService inviteService;
+  final BusinessService businessService;
   final TaskRepository taskRepository;
   final TaskService taskService;
   final OfflineSyncService offlineSyncService;
+  final AuthRefreshNotifier authRefreshNotifier;
 
   static Future<AppDependencies> create() async {
     await Supabase.initialize(
@@ -47,12 +56,14 @@ class AppDependencies {
 
     final authRepository = AuthRepository(client);
     final inviteRepository = InviteRepository(client);
+    final businessRepository = BusinessRepository(client);
     final authService = AuthService(authRepository);
     final inviteService = InviteService(
       inviteRepository: inviteRepository,
       authRepository: authRepository,
       authService: authService,
     );
+    final businessService = BusinessService(businessRepository);
     final taskRepository = TaskRepository(client);
     final taskService = TaskService(taskRepository: taskRepository);
     final offlineSync = OfflineSyncService(
@@ -61,20 +72,25 @@ class AppDependencies {
       supabase: client,
     );
     offlineSync.startConnectivityListener();
+    final authRefresh = AuthRefreshNotifier(authRepository);
 
     return AppDependencies._(
       isar: isar,
       authRepository: authRepository,
       inviteRepository: inviteRepository,
+      businessRepository: businessRepository,
       authService: authService,
       inviteService: inviteService,
+      businessService: businessService,
       taskRepository: taskRepository,
       taskService: taskService,
       offlineSyncService: offlineSync,
+      authRefreshNotifier: authRefresh,
     );
   }
 
   Future<void> dispose() async {
+    authRefreshNotifier.dispose();
     await offlineSyncService.dispose();
     await isar.close();
   }

@@ -83,4 +83,37 @@ class TaskRepository {
         .update({'sync_status': 'synced'})
         .eq('id', completionId);
   }
+
+  Future<TaskModel?> fetchTaskById(String taskId) async {
+    final row = await _client.from('tasks').select().eq('id', taskId).maybeSingle();
+    if (row == null) return null;
+    return TaskModel.fromJson(Map<String, dynamic>.from(row));
+  }
+
+  Future<List<TaskCompletionModel>> fetchCompletionsForBusiness(
+    String businessId,
+  ) async {
+    final tasks = await fetchTasksForBusiness(businessId);
+    if (tasks.isEmpty) return [];
+    final taskIds = tasks.map((t) => t.id).toList();
+    final rows = await _client
+        .from('task_completions')
+        .select()
+        .inFilter('task_id', taskIds)
+        .order('completed_at', ascending: false);
+    return rows
+        .map((e) => TaskCompletionModel.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  Future<List<TaskCompletionModel>> fetchCompletionsForTask(String taskId) async {
+    final rows = await _client
+        .from('task_completions')
+        .select()
+        .eq('task_id', taskId)
+        .order('completed_at', ascending: false);
+    return rows
+        .map((e) => TaskCompletionModel.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
 }
