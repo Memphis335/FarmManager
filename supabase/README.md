@@ -28,6 +28,7 @@ supabase db push
 
 1. `20251031120000_initial_schema.sql` — tables, enums, indexes, `updated_at` triggers, profile-on-signup trigger  
 2. `20251031120001_rls_policies.sql` — helper functions, RLS policies, `get_invitation_by_token` RPC  
+3. `20251031130000_invite_and_recurrence.sql` — `accept_invitation` RPC, `tasks.recurrence_parent_id`  
 
 ## RLS overview
 

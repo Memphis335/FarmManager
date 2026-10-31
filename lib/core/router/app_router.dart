@@ -1,29 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../features/auth/presentation/pages/placeholder_auth_page.dart';
+import '../bootstrap/app_dependencies.dart';
+import '../../features/auth/presentation/pages/invite_onboarding_page.dart';
 import '../../features/business/presentation/pages/placeholder_business_page.dart';
 import '../../features/tasks/presentation/pages/placeholder_tasks_page.dart';
 
 abstract final class AppRouter {
   static const invitePath = '/invite';
 
-  static GoRouter create() {
+  static GoRouter create(AppDependencies deps) {
     return GoRouter(
       initialLocation: '/',
       routes: [
         GoRoute(
           path: '/',
           name: 'home',
-          builder: (context, state) => const _HomeShell(),
+          builder: (context, state) => _HomeShell(deps: deps),
         ),
         GoRoute(
           path: invitePath,
           name: 'invite',
           builder: (context, state) {
-            final token = state.uri.queryParameters['token'];
-            // TODO(milestone-2): validate token via Supabase RPC get_invitation_by_token
-            return PlaceholderAuthPage(inviteToken: token);
+            final token = state.uri.queryParameters['token'] ?? '';
+            return InviteOnboardingPage(
+              token: token,
+              inviteService: deps.inviteService,
+            );
           },
         ),
         GoRoute(
@@ -42,7 +45,9 @@ abstract final class AppRouter {
 }
 
 class _HomeShell extends StatelessWidget {
-  const _HomeShell();
+  const _HomeShell({required this.deps});
+
+  final AppDependencies deps;
 
   @override
   Widget build(BuildContext context) {
@@ -53,8 +58,12 @@ class _HomeShell extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              'Milestone 1 scaffold',
+              'Backend services ready',
               style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              deps.authService.isSignedIn ? 'Signed in' : 'Signed out',
             ),
             const SizedBox(height: 24),
             FilledButton(

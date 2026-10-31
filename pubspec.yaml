@@ -43,8 +43,8 @@ dependencies:
   connectivity_plus: ^7.3.2
   image_picker: ^1.2.4
   hand_signature: ^3.1.0+2
-  json_annotation: ^4.12.0
-
+  path_provider: ^2.1.6
+  uuid: ^4.6.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -55,13 +55,8 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
-  build_runner: ^2.17.1
-  json_serializable: ^6.15.2
-
-# For information on the generic Dart part of this file, see the
-# following page: https://dart.dev/tools/pub/pubspec
-
-# The following section is specific to Flutter packages.
+  build_runner: 2.4.13
+  isar_generator: ^3.1.0+1
 flutter:
 
   # The following line ensures that the Material Icons font is
