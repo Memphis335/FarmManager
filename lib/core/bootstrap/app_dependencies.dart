@@ -1,8 +1,8 @@
-import 'package:isar/isar.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../constants/app_constants.dart';
-import '../database/isar_database.dart';
+import '../database/local_database_store.dart';
+import '../database/open_local_database.dart';
 import '../router/auth_refresh_notifier.dart';
 import '../sync/offline_sync_service.dart';
 import '../../features/auth/data/auth_repository.dart';
@@ -16,7 +16,7 @@ import '../../features/tasks/domain/task_service.dart';
 
 class AppDependencies {
   AppDependencies._({
-    required this.isar,
+    required this.localDatabaseStore,
     required this.authRepository,
     required this.inviteRepository,
     required this.businessRepository,
@@ -29,7 +29,7 @@ class AppDependencies {
     required this.authRefreshNotifier,
   });
 
-  final Isar isar;
+  final LocalDatabaseStore localDatabaseStore;
   final AuthRepository authRepository;
   final InviteRepository inviteRepository;
   final BusinessRepository businessRepository;
@@ -52,7 +52,7 @@ class AppDependencies {
     );
 
     final client = Supabase.instance.client;
-    final isar = await openIsarDatabase();
+    final localStore = await openLocalDatabase();
 
     final authRepository = AuthRepository(client);
     final inviteRepository = InviteRepository(client);
@@ -67,7 +67,7 @@ class AppDependencies {
     final taskRepository = TaskRepository(client);
     final taskService = TaskService(taskRepository: taskRepository);
     final offlineSync = OfflineSyncService(
-      isar: isar,
+      localStore: localStore,
       taskRepository: taskRepository,
       supabase: client,
     );
@@ -75,7 +75,7 @@ class AppDependencies {
     final authRefresh = AuthRefreshNotifier(authRepository);
 
     return AppDependencies._(
-      isar: isar,
+      localDatabaseStore: localStore,
       authRepository: authRepository,
       inviteRepository: inviteRepository,
       businessRepository: businessRepository,
@@ -92,6 +92,6 @@ class AppDependencies {
   Future<void> dispose() async {
     authRefreshNotifier.dispose();
     await offlineSyncService.dispose();
-    await isar.close();
+    await localDatabaseStore.dispose();
   }
 }

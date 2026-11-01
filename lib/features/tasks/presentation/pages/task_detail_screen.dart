@@ -1,5 +1,6 @@
-import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:geolocator/geolocator.dart';
@@ -9,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../../../core/domain/domain_enums.dart';
 import '../../../../core/sync/offline_sync_service.dart';
+import '../../../../core/sync/write_bytes.dart';
 import '../../../auth/domain/auth_service.dart';
 import '../../data/models/task_model.dart';
 import '../../data/task_repository.dart';
@@ -25,7 +27,9 @@ class TaskDetailScreen extends StatefulWidget {
 class _TaskDetailScreenState extends State<TaskDetailScreen> {
   TaskModel? _task;
   String? _photoPath;
+  Uint8List? _photoBytes;
   String? _signaturePath;
+  Uint8List? _signatureBytes;
   double? _lat;
   double? _lng;
   bool _loading = true;
@@ -51,7 +55,19 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
   Future<void> _capturePhoto() async {
     final picker = ImagePicker();
     final file = await picker.pickImage(source: ImageSource.camera);
-    if (file != null) setState(() => _photoPath = file.path);
+    if (file == null) return;
+    if (kIsWeb) {
+      final bytes = await file.readAsBytes();
+      setState(() {
+        _photoBytes = bytes;
+        _photoPath = file.name;
+      });
+    } else {
+      setState(() {
+        _photoPath = file.path;
+        _photoBytes = null;
+      });
+    }
   }
 
   Future<void> _captureLocation() async {
@@ -76,12 +92,21 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
       byteData.offsetInBytes,
       byteData.lengthInBytes,
     );
+    if (kIsWeb) {
+      setState(() {
+        _signatureBytes = bytes;
+        _signaturePath = 'signature.png';
+      });
+      return;
+    }
     final dir = await getTemporaryDirectory();
-    final file = File(
-      '${dir.path}/signature-${DateTime.now().millisecondsSinceEpoch}.png',
-    );
-    await file.writeAsBytes(bytes);
-    setState(() => _signaturePath = file.path);
+    final path =
+        '${dir.path}/signature-${DateTime.now().millisecondsSinceEpoch}.png';
+    await writeBytesToPath(path, bytes);
+    setState(() {
+      _signaturePath = path;
+      _signatureBytes = null;
+    });
   }
 
   Future<void> _submit() async {
@@ -92,17 +117,21 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
 
     setState(() => _submitting = true);
     try {
-      if (_signaturePath == null && _signatureControl.isFilled) {
+      if (_signaturePath == null &&
+          _signatureBytes == null &&
+          _signatureControl.isFilled) {
         await _saveSignature();
       }
       await sync.queueCompletion(
-            taskRemoteId: task.id,
-            completedBy: userId,
-            localPhotoPath: _photoPath,
-            localSignaturePath: _signaturePath,
-            gpsLat: _lat,
-            gpsLng: _lng,
-          );
+        taskRemoteId: task.id,
+        completedBy: userId,
+        localPhotoPath: kIsWeb ? null : _photoPath,
+        localPhotoBytes: _photoBytes,
+        localSignaturePath: kIsWeb ? null : _signaturePath,
+        localSignatureBytes: _signatureBytes,
+        gpsLat: _lat,
+        gpsLng: _lng,
+      );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Proof queued for sync')),
