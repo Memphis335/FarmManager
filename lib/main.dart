@@ -91,6 +91,9 @@ class _FarmManagerAppState extends State<FarmManagerApp> {
           title: AppConstants.appName,
           theme: AppTheme.light(),
           routerConfig: _router,
+          builder: (context, child) {
+            return Scaffold(body: child ?? const SizedBox.shrink());
+          },
         ),
       ),
     );

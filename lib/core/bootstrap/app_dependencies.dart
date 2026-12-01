@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../constants/app_constants.dart';
@@ -42,14 +43,19 @@ class AppDependencies {
   final AuthRefreshNotifier authRefreshNotifier;
 
   static Future<AppDependencies> create() async {
+    AppConstants.assertConfigured();
     await Supabase.initialize(
-      url: AppConstants.supabaseUrl.isNotEmpty
-          ? AppConstants.supabaseUrl
-          : 'https://placeholder.supabase.co',
-      publishableKey: AppConstants.supabaseAnonKey.isNotEmpty
-          ? AppConstants.supabaseAnonKey
-          : 'placeholder-anon-key',
+      url: AppConstants.supabaseUrl,
+      publishableKey: AppConstants.supabaseAnonKey,
+      authOptions: const FlutterAuthClientOptions(
+        authFlowType: AuthFlowType.pkce,
+        detectSessionInUri: true,
+      ),
     );
+
+    if (kIsWeb) {
+      await _recoverWebAuthSessionIfNeeded();
+    }
 
     final client = Supabase.instance.client;
     final localStore = await openLocalDatabase();
@@ -93,5 +99,19 @@ class AppDependencies {
     authRefreshNotifier.dispose();
     await offlineSyncService.dispose();
     await localDatabaseStore.dispose();
+  }
+
+  static Future<void> _recoverWebAuthSessionIfNeeded() async {
+    final uri = Uri.base;
+    final hasAuthParams = uri.queryParameters.containsKey('code') ||
+        uri.fragment.contains('access_token') ||
+        uri.queryParameters.containsKey('error');
+    if (!hasAuthParams) return;
+
+    try {
+      await Supabase.instance.client.auth.getSessionFromUrl(uri);
+    } on AuthException {
+      // Invalid or expired link; login screen will show errors on retry.
+    }
   }
 }

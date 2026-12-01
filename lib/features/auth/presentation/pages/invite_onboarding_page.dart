@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/session/session_cubit.dart';
 import '../../domain/invite_service.dart';
 import '../bloc/invite_onboarding_bloc.dart';
 
@@ -40,7 +41,9 @@ class _InviteOnboardingScreenState extends State<InviteOnboardingScreen> {
         body: BlocConsumer<InviteOnboardingBloc, InviteOnboardingState>(
           listener: (context, state) {
             if (state is InviteOnboardingAccepted) {
-              context.go('/home');
+              context.read<SessionCubit>().refresh().then((_) {
+                if (context.mounted) context.go('/home');
+              });
             }
           },
           builder: (context, state) {

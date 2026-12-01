@@ -3,7 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../bootstrap/app_dependencies.dart';
+import '../layout/breakpoints.dart';
 import '../session/session_cubit.dart';
+import 'web/web_workspace_frame.dart';
 import 'widgets/offline_banner_widget.dart';
 import '../../features/business/presentation/widgets/business_switcher_dropdown.dart';
 
@@ -17,11 +19,33 @@ class AppShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final session = context.watch<SessionCubit>().state;
     final isManager = session.isManager;
+    final path = GoRouterState.of(context).uri.path;
+    final body = Column(
+      children: [
+        OfflineBannerWidget(syncService: deps.offlineSyncService),
+        Expanded(child: navigationShell),
+      ],
+    );
+
+    if (Breakpoints.isDesktop(context)) {
+      return WebWorkspaceFrame(
+        current: WebWorkspaceFrame.fromPath(path),
+        isManager: isManager,
+        workspaceName: session.selectedBusiness?.name ?? 'Workspace',
+        userLabel: session.profile?.fullName,
+        child: body,
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(
         title: const BusinessSwitcherDropdown(),
         actions: [
+          IconButton(
+            tooltip: 'Settings',
+            onPressed: () => context.go('/settings'),
+            icon: const Icon(Icons.settings_outlined),
+          ),
           IconButton(
             tooltip: 'Sign out',
             onPressed: () => context.read<SessionCubit>().signOut(),
@@ -29,17 +53,12 @@ class AppShell extends StatelessWidget {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          OfflineBannerWidget(syncService: deps.offlineSyncService),
-          Expanded(child: navigationShell),
-        ],
-      ),
+      body: body,
       bottomNavigationBar: NavigationBar(
-        selectedIndex: isManager ? navigationShell.currentIndex : 0,
+        selectedIndex: _mobileIndex(navigationShell.currentIndex, isManager),
         onDestinationSelected: (index) {
           if (!isManager) {
-            navigationShell.goBranch(0);
+            navigationShell.goBranch(index == 0 ? 0 : 4);
             return;
           }
           navigationShell.goBranch(index);
@@ -61,6 +80,11 @@ class AppShell extends StatelessWidget {
                   selectedIcon: Icon(Icons.add_task),
                   label: 'New task',
                 ),
+                NavigationDestination(
+                  icon: Icon(Icons.wb_sunny_outlined),
+                  selectedIcon: Icon(Icons.wb_sunny),
+                  label: 'My Day',
+                ),
               ]
             : const [
                 NavigationDestination(
@@ -68,8 +92,21 @@ class AppShell extends StatelessWidget {
                   selectedIcon: Icon(Icons.checklist),
                   label: 'My tasks',
                 ),
+                NavigationDestination(
+                  icon: Icon(Icons.settings_outlined),
+                  selectedIcon: Icon(Icons.settings),
+                  label: 'Settings',
+                ),
               ],
       ),
     );
+  }
+
+  int _mobileIndex(int branch, bool isManager) {
+    if (isManager) {
+      if (branch > 3) return 0;
+      return branch;
+    }
+    return branch == 4 ? 1 : 0;
   }
 }

@@ -8,6 +8,7 @@ class TaskCompletionModel extends Equatable {
     required this.taskId,
     required this.completedBy,
     required this.completedAt,
+    this.assignmentId,
     this.photoUrl,
     this.signatureUrl,
     this.gpsLat,
@@ -17,6 +18,7 @@ class TaskCompletionModel extends Equatable {
 
   final String id;
   final String taskId;
+  final String? assignmentId;
   final String completedBy;
   final DateTime completedAt;
   final String? photoUrl;
@@ -29,6 +31,7 @@ class TaskCompletionModel extends Equatable {
     return TaskCompletionModel(
       id: json['id'] as String,
       taskId: json['task_id'] as String,
+      assignmentId: json['assignment_id'] as String?,
       completedBy: json['completed_by'] as String,
       completedAt: DateTime.parse(json['completed_at'] as String),
       photoUrl: json['photo_url'] as String?,
@@ -43,6 +46,7 @@ class TaskCompletionModel extends Equatable {
     return {
       'id': id,
       'task_id': taskId,
+      if (assignmentId != null) 'assignment_id': assignmentId,
       'completed_by': completedBy,
       'completed_at': completedAt.toIso8601String(),
       'photo_url': photoUrl,
@@ -56,6 +60,7 @@ class TaskCompletionModel extends Equatable {
   TaskCompletionModel copyWith({
     String? id,
     String? taskId,
+    String? assignmentId,
     String? completedBy,
     DateTime? completedAt,
     String? photoUrl,
@@ -67,6 +72,7 @@ class TaskCompletionModel extends Equatable {
     return TaskCompletionModel(
       id: id ?? this.id,
       taskId: taskId ?? this.taskId,
+      assignmentId: assignmentId ?? this.assignmentId,
       completedBy: completedBy ?? this.completedBy,
       completedAt: completedAt ?? this.completedAt,
       photoUrl: photoUrl ?? this.photoUrl,
@@ -81,6 +87,7 @@ class TaskCompletionModel extends Equatable {
   List<Object?> get props => [
         id,
         taskId,
+        assignmentId,
         completedBy,
         completedAt,
         photoUrl,

@@ -8,6 +8,7 @@ class EmployeeMember extends Equatable {
     required this.userId,
     required this.role,
     required this.status,
+    this.deactivatedAt,
     this.fullName,
     this.avatarUrl,
     this.phone,
@@ -17,6 +18,7 @@ class EmployeeMember extends Equatable {
   final String userId;
   final MembershipRole role;
   final MembershipStatus status;
+  final DateTime? deactivatedAt;
   final String? fullName;
   final String? avatarUrl;
   final String? phone;
@@ -32,7 +34,12 @@ class EmployeeMember extends Equatable {
       membershipId: json['id'] as String,
       userId: json['user_id'] as String,
       role: MembershipRole.fromJson(json['role'] as String),
-      status: MembershipStatus.fromJson(json['status'] as String),
+      status: json['deactivated_at'] != null
+          ? MembershipStatus.deactivated
+          : MembershipStatus.fromJson(json['status'] as String),
+      deactivatedAt: json['deactivated_at'] != null
+          ? DateTime.parse(json['deactivated_at'] as String)
+          : null,
       fullName: profile?['full_name'] as String?,
       avatarUrl: profile?['avatar_url'] as String?,
       phone: profile?['phone'] as String?,
@@ -41,5 +48,5 @@ class EmployeeMember extends Equatable {
 
   @override
   List<Object?> get props =>
-      [membershipId, userId, role, status, fullName, avatarUrl, phone];
+      [membershipId, userId, role, status, deactivatedAt, fullName, avatarUrl, phone];
 }

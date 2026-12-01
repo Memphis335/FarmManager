@@ -43,3 +43,7 @@ final class LoginSendOtpRequested extends LoginEvent {
 final class LoginVerifyOtpRequested extends LoginEvent {
   const LoginVerifyOtpRequested();
 }
+
+final class LoginGoogleRequested extends LoginEvent {
+  const LoginGoogleRequested();
+}

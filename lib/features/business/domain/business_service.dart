@@ -14,4 +14,16 @@ class BusinessService {
   Future<List<EmployeeMember>> listEmployees(String businessId) {
     return _repository.fetchMembers(businessId);
   }
+
+  Future<String> createBusiness({required String name, String? logoUrl}) {
+    return _repository.createBusiness(name: name, logoUrl: logoUrl);
+  }
+
+  Future<void> deactivateMember(String membershipId) {
+    return _repository.deactivateMember(membershipId);
+  }
+
+  Future<void> reactivateMember(String membershipId) {
+    return _repository.reactivateMember(membershipId);
+  }
 }

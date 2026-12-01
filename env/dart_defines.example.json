@@ -1,0 +1,7 @@
+{
+  "SUPABASE_URL": "http://127.0.0.1:8000",
+  "SUPABASE_ANON_KEY": "replace-with-self-hosted-anon-key",
+  "INVITE_BASE_URL": "http://localhost:8080",
+  "APP_URL": "http://localhost:8080",
+  "TASK_PROOFS_BUCKET": "task-proofs"
+}

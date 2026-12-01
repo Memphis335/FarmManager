@@ -1,3 +1,4 @@
+import '../../../core/domain/domain_enums.dart';
 import '../data/models/task_completion_model.dart';
 import '../data/models/task_model.dart';
 
@@ -13,20 +14,29 @@ class TaskWorkflow {
     DateTime? now,
   }) {
     final clock = now ?? DateTime.now();
-    final completedTaskIds = {
-      for (final c in completions) c.taskId,
+    final completedIds = {
+      for (final c in completions)
+        if (c.completedBy == assigneeId) c.taskId,
+      for (final t in tasks)
+        for (final a in t.assignments)
+          if (a.employeeId == assigneeId &&
+              (a.status == AssignmentStatus.completed ||
+                  a.status == AssignmentStatus.submitted))
+            t.id,
     };
 
-    final mine = tasks
-        .where((t) => t.assigneeId == assigneeId && !t.isRecurrenceTemplate)
-        .toList();
+    final mine = tasks.where((t) {
+      if (t.isRecurrenceTemplate || t.cancelledAt != null) return false;
+      if (t.assigneeIds.contains(assigneeId)) return true;
+      return t.assigneeId == assigneeId;
+    }).toList();
 
     final todo = <TaskModel>[];
     final inProgress = <TaskModel>[];
     final completed = <TaskModel>[];
 
     for (final task in mine) {
-      if (completedTaskIds.contains(task.id)) {
+      if (completedIds.contains(task.id)) {
         completed.add(task);
         continue;
       }

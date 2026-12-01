@@ -1,8 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/layout/breakpoints.dart';
 import '../../../../core/session/session_cubit.dart';
+import '../../../../core/theme/web_palette.dart';
 import '../bloc/login_bloc.dart';
 
 class LoginScreen extends StatelessWidget {
@@ -14,18 +17,20 @@ class LoginScreen extends StatelessWidget {
       listener: (context, state) async {
         if (state.status == LoginStatus.success) {
           await context.read<SessionCubit>().refresh();
-          if (context.mounted) context.go('/');
+          if (context.mounted) context.go('/home');
         }
       },
       builder: (context, state) {
         final theme = Theme.of(context);
+        final desktop = Breakpoints.isDesktop(context);
         return Scaffold(
+          backgroundColor: desktop ? WebPalette.canvas : null,
           body: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: Card(
                 elevation: 0,
-                color: theme.colorScheme.surfaceContainerLow,
+                color: desktop ? WebPalette.card : theme.colorScheme.surfaceContainerLow,
                 child: Padding(
                   padding: const EdgeInsets.all(28),
                   child: Column(
@@ -40,7 +45,9 @@ class LoginScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Sign in with email or SMS one-time code',
+                        kIsWeb
+                            ? 'Email: use the 6-digit code or click the magic link (same tab as this app).'
+                            : 'Sign in with email or SMS one-time code',
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -110,6 +117,16 @@ class LoginScreen extends StatelessWidget {
                         ),
                       ],
                       const SizedBox(height: 20),
+                      OutlinedButton.icon(
+                        onPressed: state.status == LoginStatus.sending
+                            ? null
+                            : () => context
+                                .read<LoginBloc>()
+                                .add(const LoginGoogleRequested()),
+                        icon: const Icon(Icons.g_mobiledata),
+                        label: const Text('Continue with Google'),
+                      ),
+                      const SizedBox(height: 12),
                       FilledButton(
                         onPressed: state.status == LoginStatus.sending ||
                                 state.status == LoginStatus.verifying
@@ -124,6 +141,13 @@ class LoginScreen extends StatelessWidget {
                                 child: CircularProgressIndicator(strokeWidth: 2),
                               )
                             : const Text('Send code / magic link'),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Demo: mara.admin@farm.test (owner), sam.fields@farm.test, jordan.crew@farm.test. Use the code from Mailpit.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
                       const SizedBox(height: 8),
                       OutlinedButton(

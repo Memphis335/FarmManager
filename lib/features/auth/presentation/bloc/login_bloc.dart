@@ -1,6 +1,8 @@
 import 'package:equatable/equatable.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/constants/auth_redirect.dart';
 import '../../domain/auth_service.dart';
 
 part 'login_event.dart';
@@ -13,6 +15,7 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
     on<LoginOtpChanged>(_onOtpChanged);
     on<LoginSendOtpRequested>(_onSendOtp);
     on<LoginVerifyOtpRequested>(_onVerifyOtp);
+    on<LoginGoogleRequested>(_onGoogle);
   }
 
   final AuthService _authService;
@@ -36,13 +39,21 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
     emit(state.copyWith(status: LoginStatus.sending, error: null));
     try {
       if (state.method == LoginMethod.email) {
-        await _authService.requestEmailLogin(email: state.contact.trim());
+        await _authService.requestEmailLogin(
+          email: state.contact.trim(),
+          redirectAfterAuth: AuthRedirect.resolve(),
+        );
       } else {
         await _authService.requestPhoneLogin(phone: state.contact.trim());
       }
+      final hint = state.method == LoginMethod.email
+          ? (kIsWeb
+              ? 'Open Inbucket, then use the 6-digit code here or click the magic link'
+              : 'Check your email for a code or magic link')
+          : 'Check your phone for a code';
       emit(state.copyWith(
         status: LoginStatus.otpSent,
-        message: 'Check your ${state.method.name} for a code or magic link',
+        message: hint,
       ));
     } catch (e) {
       emit(state.copyWith(status: LoginStatus.failure, error: e.toString()));
@@ -67,6 +78,22 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
         );
       }
       emit(state.copyWith(status: LoginStatus.success));
+    } catch (e) {
+      emit(state.copyWith(status: LoginStatus.failure, error: e.toString()));
+    }
+  }
+
+  Future<void> _onGoogle(
+    LoginGoogleRequested event,
+    Emitter<LoginState> emit,
+  ) async {
+    emit(state.copyWith(status: LoginStatus.sending, error: null));
+    try {
+      await _authService.requestGoogleLogin();
+      emit(state.copyWith(
+        status: LoginStatus.otpSent,
+        message: 'Continue with Google in the opened window, then return here.',
+      ));
     } catch (e) {
       emit(state.copyWith(status: LoginStatus.failure, error: e.toString()));
     }

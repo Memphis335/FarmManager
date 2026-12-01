@@ -27,7 +27,11 @@ class MyTasksCubit extends Cubit<MyTasksState> {
   }) async {
     emit(state.copyWith(status: MyTasksStatus.loading));
     try {
-      await taskService.materializeDueRecurrences(businessId: businessId);
+      try {
+        await taskService.materializeDueRecurrences(businessId: businessId);
+      } catch (_) {
+        // Employees cannot insert recurrence instances; still load assigned work.
+      }
       var tasks = await taskRepository.fetchTasksForBusiness(businessId);
       final completions =
           await taskRepository.fetchCompletionsForBusiness(businessId);

@@ -39,14 +39,22 @@ docker compose up -d
 
 ## Option B — Full local Supabase stack
 
-For magic link / OTP, `auth.uid()` in RLS, and Storage buckets (`task-proofs`):
+From the repository root (Docker must be running):
+
+```powershell
+..\scripts\start-local.ps1
+```
+
+Or from `backend/`:
 
 ```bash
-cd backend
-supabase init    # once, if config.toml is missing
-supabase start
-supabase db reset
+npx supabase start
+npx supabase status
 ```
+
+Auth redirects allow `http://localhost:8080`. The login email template (6-digit code + magic link) is `supabase/templates/magic_link.html`. The `task-proofs` storage bucket is created by `config.toml`.
+
+After editing `config.toml`, run `npx supabase stop` then `npx supabase start`.
 
 Link and push to a remote project:
 

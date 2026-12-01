@@ -25,6 +25,13 @@ class AuthRepository {
     await _client.auth.signInWithOtp(phone: phone);
   }
 
+  Future<bool> signInWithGoogle({String? redirectTo}) {
+    return _client.auth.signInWithOAuth(
+      OAuthProvider.google,
+      redirectTo: redirectTo,
+    );
+  }
+
   Future<AuthResponse> verifyEmailOtp({
     required String email,
     required String token,

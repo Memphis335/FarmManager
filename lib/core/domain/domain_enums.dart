@@ -46,19 +46,56 @@ enum MembershipRole {
 
 enum MembershipStatus {
   active,
-  pendingInvite;
+  pendingInvite,
+  deactivated;
 
   static MembershipStatus fromJson(String value) {
     return switch (value) {
       'pending_invite' => MembershipStatus.pendingInvite,
+      'deactivated' => MembershipStatus.deactivated,
       _ => MembershipStatus.active,
     };
   }
 
   String toJson() => switch (this) {
         MembershipStatus.pendingInvite => 'pending_invite',
+        MembershipStatus.deactivated => 'deactivated',
         MembershipStatus.active => 'active',
       };
+}
+
+enum AssignmentStatus {
+  pending,
+  inProgress,
+  submitted,
+  completed,
+  rejected,
+  cancelled;
+
+  static AssignmentStatus fromJson(String value) {
+    return switch (value) {
+      'in_progress' => AssignmentStatus.inProgress,
+      'submitted' => AssignmentStatus.submitted,
+      'completed' => AssignmentStatus.completed,
+      'rejected' => AssignmentStatus.rejected,
+      'cancelled' => AssignmentStatus.cancelled,
+      _ => AssignmentStatus.pending,
+    };
+  }
+
+  String toJson() => switch (this) {
+        AssignmentStatus.inProgress => 'in_progress',
+        AssignmentStatus.submitted => 'submitted',
+        AssignmentStatus.completed => 'completed',
+        AssignmentStatus.rejected => 'rejected',
+        AssignmentStatus.cancelled => 'cancelled',
+        AssignmentStatus.pending => 'pending',
+      };
+
+  bool get isOpen =>
+      this == AssignmentStatus.pending ||
+      this == AssignmentStatus.inProgress ||
+      this == AssignmentStatus.rejected;
 }
 
 enum InvitationStatus {

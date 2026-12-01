@@ -1,4 +1,5 @@
 import '../../../core/constants/app_constants.dart';
+import '../../../core/constants/auth_redirect.dart';
 import '../../../core/domain/domain_enums.dart';
 import '../data/auth_repository.dart';
 import '../data/invite_repository.dart';
@@ -11,7 +12,10 @@ class InviteService {
     required this._authRepository,
     required this._authService,
     String? inviteBaseUrl,
-  }) : _inviteBaseUrl = inviteBaseUrl ?? AppConstants.inviteBaseUrl;
+  }) : _inviteBaseUrl = inviteBaseUrl ??
+            (AppConstants.inviteBaseUrl.isNotEmpty
+                ? AppConstants.inviteBaseUrl
+                : AuthRedirect.resolve());
 
   final InviteRepository _inviteRepository;
   final AuthRepository _authRepository;

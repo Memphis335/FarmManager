@@ -46,17 +46,29 @@ Multi-tenant RLS on `businesses`, `business_memberships`, `tasks`, `task_complet
 - Docker Desktop (local Postgres)  
 - Supabase project or [Supabase CLI](https://supabase.com/docs/guides/cli) for full Auth/Storage  
 
-## Run the app
+## Run locally (Supabase + Flutter)
 
-```bash
+Requires Docker Desktop and Node.js (`npx`).
+
+```powershell
+.\scripts\start-local.ps1
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs   # Isar codegen if needed
-
-flutter run \
-  --dart-define=SUPABASE_URL=https://YOUR_PROJECT.supabase.co \
-  --dart-define=SUPABASE_ANON_KEY=YOUR_ANON_KEY \
-  --dart-define=INVITE_BASE_URL=https://farmmanager.app
+flutter run -d chrome --web-port=8080 --dart-define-from-file=env/dart_defines.json
 ```
+
+The script starts the local Supabase stack (API `http://127.0.0.1:54321`, Studio, Inbucket mail) and writes `env/dart_defines.json` with the API URL and anon key. Auth redirects are allow-listed for `http://localhost:8080`.
+
+Sign-in mail is in Mailpit (usually `http://127.0.0.1:54324`). Use the 6-digit code on the login screen.
+
+Seeded workspace **North Pasture Farm** (applied by `supabase start` / `supabase db reset` via `backend/supabase/seed.sql`):
+
+| Email | Role |
+|---|---|
+| `mara.admin@farm.test` | Owner — create tasks, invite teammates |
+| `sam.fields@farm.test` | Employee — view and complete assigned tasks |
+| `jordan.crew@farm.test` | Employee — view and complete assigned tasks |
+
+Schema-only Postgres without Auth is still `cd backend; docker compose up -d`. Use the Supabase stack above when you need login.
 
 Deep links: configure `/invite?token=...` on your domain or custom scheme to match `go_router` (`AppRouter.invitePath`).
 

@@ -18,14 +18,12 @@ import 'read_file_bytes.dart';
 /// Persists tasks/completions locally and uploads pending work when online.
 class OfflineSyncService {
   OfflineSyncService({
-    required LocalDatabaseStore localStore,
+    required this._localStore,
     required TaskRepository taskRepository,
-    required SupabaseClient supabase,
+    required this._supabase,
     Connectivity? connectivity,
     Uuid? uuid,
-  })  : _localStore = localStore,
-        _taskRepository = taskRepository,
-        _supabase = supabase,
+  })  : _taskRepository = taskRepository,
         _connectivity = connectivity ?? Connectivity(),
         _uuid = uuid ?? const Uuid();
 

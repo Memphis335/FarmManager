@@ -1,3 +1,4 @@
+import '../../../core/constants/auth_redirect.dart';
 import '../data/auth_repository.dart';
 import '../data/models/user_profile.dart';
 
@@ -22,12 +23,18 @@ class AuthService {
   }) {
     return _repository.signInWithEmailOtp(
       email: email,
-      emailRedirectTo: redirectAfterAuth,
+      emailRedirectTo: redirectAfterAuth ?? AuthRedirect.resolve(),
     );
   }
 
   Future<void> requestPhoneLogin({required String phone}) {
     return _repository.signInWithPhoneOtp(phone: phone);
+  }
+
+  Future<bool> requestGoogleLogin({String? redirectAfterAuth}) {
+    return _repository.signInWithGoogle(
+      redirectTo: redirectAfterAuth ?? AuthRedirect.resolve(),
+    );
   }
 
   Future<void> verifyEmailLogin({
