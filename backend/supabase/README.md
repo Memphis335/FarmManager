@@ -32,12 +32,18 @@ supabase db push
 1. `20251031120000_initial_schema.sql` — tables, enums, indexes, `updated_at` triggers, profile-on-signup trigger  
 2. `20251031120001_rls_policies.sql` — helper functions, RLS policies, `get_invitation_by_token` RPC  
 3. `20251031130000_invite_and_recurrence.sql` — `accept_invitation` RPC, `tasks.recurrence_parent_id`  
+4. `20251123180000_assignments_tenancy_audit.sql` — assignments, audit, notifications, private `task-proofs` bucket  
+5. `20251204120000_proof_review_and_storage.sql` — `storage.objects` policies, `review_assignment` RPC, review status guard  
+
+`supabase db push` from `backend/` applies migrations that are not on the linked remote yet.
 
 ## RLS overview
 
 - **Tenant boundary:** `is_active_member(business_id)` gates reads on businesses, memberships, invitations, tasks, and completions.  
 - **Writes:** owners/managers (`is_manager_or_owner`) manage memberships, invitations, and tasks; business row updates/deletes require `owner_id`.  
-- **Employees:** read tenant data; insert task completions when assigned (or managers for any member).  
+- **Employees:** read tenant data; insert task completions when assigned (or managers for any member). They can move their own assignment to `submitted`, or to `completed` when the task does not require approval. They cannot approve or reject.  
+- **Review:** `review_assignment` lets owners and managers move `submitted` to `completed` or `rejected`. The trigger records `audit_events` and notifies the employee.  
+- **Proof files:** `task-proofs` is private. Active members of the task's business can read objects whose path starts with `{business_id}/{task_id}/`. The assigned employee can upload `{business_id}/{task_id}/{employee_id}/{photo|signature}/{file}`.  
 - **Invites:** authenticated managers see invitation rows; pre-auth invite preview uses `get_invitation_by_token(token)` (security definer, no broad anon table access).  
 - **Profiles:** users read/update self; read teammates who share an active membership.
 

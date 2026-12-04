@@ -123,7 +123,9 @@ enabled = true
 file_size_limit = "50MiB"
 
 [storage.buckets.task-proofs]
-public = true
+# Private. The client stores object paths and loads them with signed URLs.
+# storage.objects policies are in migrations/20251204120000_proof_review_and_storage.sql.
+public = false
 file_size_limit = "50MiB"
 allowed_mime_types = ["image/png", "image/jpeg", "image/webp"]
 

@@ -7,7 +7,9 @@ import '../../../../core/presentation/widgets/surface_card.dart';
 import '../../../../core/session/session_cubit.dart';
 import '../../../../core/theme/web_palette.dart';
 import '../../data/models/task_model.dart';
+import '../../domain/assignment_review.dart';
 import '../bloc/manager_dashboard_cubit.dart';
+import '../widgets/proof_review_sheet.dart';
 import '../widgets/task_detail_panel.dart';
 import '../widgets/task_list_card.dart';
 import '../widgets/task_navigation.dart';
@@ -44,6 +46,12 @@ class _ManagerDashboardScreenState extends State<ManagerDashboardScreen> {
     return state.tasks.where((t) => !t.isRecurrenceTemplate).toList();
   }
 
+  void _openReview(PendingReviewItem item) {
+    final businessId = context.read<SessionCubit>().state.selectedBusiness?.id;
+    if (businessId == null) return;
+    showProofReview(context: context, item: item, businessId: businessId);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -73,6 +81,7 @@ class _ManagerDashboardScreenState extends State<ManagerDashboardScreen> {
                   selectedId: selected?.id,
                   onNewTask: () => context.go('/tasks/new'),
                   onOpenTask: (task) => setState(() => _selected = task),
+                  onOpenReview: _openReview,
                 ),
               ),
               if (selected != null)
@@ -138,6 +147,13 @@ class _ManagerDashboardScreenState extends State<ManagerDashboardScreen> {
                     onTap: () => openTaskDetail(context, task),
                   ),
                 ),
+              const SizedBox(height: 16),
+              Text('Pending review', style: theme.textTheme.titleMedium),
+              const SizedBox(height: 8),
+              _PendingReviewList(
+                items: state.pendingReviews,
+                onOpen: _openReview,
+              ),
               const SizedBox(height: 16),
               Text('Proof activity', style: theme.textTheme.titleMedium),
               const SizedBox(height: 8),
@@ -210,6 +226,7 @@ class _WebOverview extends StatelessWidget {
     required this.selectedId,
     required this.onNewTask,
     required this.onOpenTask,
+    required this.onOpenReview,
   });
 
   final ManagerDashboardState state;
@@ -217,6 +234,7 @@ class _WebOverview extends StatelessWidget {
   final String? selectedId;
   final VoidCallback onNewTask;
   final ValueChanged<TaskModel> onOpenTask;
+  final ValueChanged<PendingReviewItem> onOpenReview;
 
   @override
   Widget build(BuildContext context) {
@@ -304,10 +322,7 @@ class _WebOverview extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         if (tasks.isEmpty)
-          const Text(
-            'No tasks yet',
-            style: TextStyle(color: WebPalette.muted),
-          )
+          const Text('No tasks yet', style: TextStyle(color: WebPalette.muted))
         else
           ...tasks.map(
             (task) => TaskListCard(
@@ -316,6 +331,13 @@ class _WebOverview extends StatelessWidget {
               onTap: () => onOpenTask(task),
             ),
           ),
+        const SizedBox(height: 16),
+        Text(
+          'Pending review (${state.pendingReviews.length})',
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 12),
+        _PendingReviewList(items: state.pendingReviews, onOpen: onOpenReview),
         const SizedBox(height: 16),
         const Text(
           'Recent Activity',
@@ -348,6 +370,54 @@ class _WebOverview extends StatelessWidget {
           }),
       ],
     );
+  }
+}
+
+class _PendingReviewList extends StatelessWidget {
+  const _PendingReviewList({required this.items, required this.onOpen});
+
+  final List<PendingReviewItem> items;
+  final ValueChanged<PendingReviewItem> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    if (items.isEmpty) {
+      return const Text(
+        'No proofs waiting for review',
+        style: TextStyle(color: WebPalette.muted),
+      );
+    }
+    return Column(
+      children: [
+        for (final item in items)
+          SurfaceCard(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: EdgeInsets.zero,
+            child: ListTile(
+              leading: const Icon(Icons.rate_review_outlined),
+              title: Text(item.task.title),
+              subtitle: Text(_subtitle(item)),
+              trailing: const Text(
+                'Review',
+                style: TextStyle(
+                  color: WebPalette.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              onTap: () => onOpen(item),
+            ),
+          ),
+      ],
+    );
+  }
+
+  String _subtitle(PendingReviewItem item) {
+    final who = item.assignment.employeeName ?? 'Employee';
+    final when = item.completion?.completedAt.toLocal();
+    if (when == null) return who;
+    final hour = when.hour.toString().padLeft(2, '0');
+    final minute = when.minute.toString().padLeft(2, '0');
+    return '$who · ${when.month}/${when.day} $hour:$minute';
   }
 }
 

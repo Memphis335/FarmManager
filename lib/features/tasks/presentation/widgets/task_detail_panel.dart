@@ -12,7 +12,10 @@ import '../../../../core/sync/offline_sync_service.dart';
 import '../../../../core/sync/write_bytes.dart';
 import '../../../../core/theme/web_palette.dart';
 import '../../../auth/domain/auth_service.dart';
+import '../../data/models/task_assignment_model.dart';
 import '../../data/models/task_model.dart';
+import '../../domain/proof_submission.dart';
+import '../../domain/task_workflow.dart';
 
 class TaskDetailPanel extends StatefulWidget {
   const TaskDetailPanel({
@@ -40,40 +43,95 @@ class _TaskDetailPanelState extends State<TaskDetailPanel> {
   double? _lat;
   double? _lng;
   bool _submitting = false;
+  String? _validationMessage;
   final _signatureControl = HandSignatureControl();
+  final _notesController = TextEditingController();
 
   TaskModel get task => widget.task;
 
+  @override
+  void dispose() {
+    _notesController.dispose();
+    _signatureControl.dispose();
+    super.dispose();
+  }
+
+  TaskAssignmentModel? _myAssignment(String? userId) {
+    if (userId == null) return null;
+    for (final assignment in task.assignments) {
+      if (assignment.employeeId == userId) return assignment;
+    }
+    return null;
+  }
+
+  bool _locked(AssignmentStatus? status) {
+    return status == AssignmentStatus.submitted ||
+        status == AssignmentStatus.completed;
+  }
+
   Future<void> _capturePhoto() async {
-    final file = await ImagePicker().pickImage(
-      source: kIsWeb ? ImageSource.gallery : ImageSource.camera,
-    );
+    final XFile? file;
+    try {
+      file = await ImagePicker().pickImage(
+        source: kIsWeb ? ImageSource.gallery : ImageSource.camera,
+        imageQuality: 85,
+        maxWidth: 2048,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      showAppSnackBar(
+        context,
+        'Could not open the camera or photo library. $e',
+      );
+      return;
+    }
     if (file == null) return;
+    final picked = file;
     if (kIsWeb) {
-      final bytes = await file.readAsBytes();
+      final bytes = await picked.readAsBytes();
+      final name = picked.name;
+      if (!mounted) return;
       setState(() {
         _photoBytes = bytes;
-        _photoPath = file.name;
+        _photoPath = name;
+        _validationMessage = null;
       });
     } else {
+      final path = picked.path;
       setState(() {
-        _photoPath = file.path;
+        _photoPath = path;
         _photoBytes = null;
+        _validationMessage = null;
       });
     }
   }
 
   Future<void> _captureLocation() async {
-    var permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
+    try {
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        if (!mounted) return;
+        showAppSnackBar(
+          context,
+          'Location permission is required to capture GPS proof.',
+        );
+        return;
+      }
+      final pos = await Geolocator.getCurrentPosition();
+      if (!mounted) return;
+      setState(() {
+        _lat = pos.latitude;
+        _lng = pos.longitude;
+        _validationMessage = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      showAppSnackBar(context, 'Could not capture location. $e');
     }
-    final pos = await Geolocator.getCurrentPosition();
-    if (!mounted) return;
-    setState(() {
-      _lat = pos.latitude;
-      _lng = pos.longitude;
-    });
   }
 
   Future<void> _saveSignature() async {
@@ -90,6 +148,7 @@ class _TaskDetailPanelState extends State<TaskDetailPanel> {
       setState(() {
         _signatureBytes = bytes;
         _signaturePath = 'signature.png';
+        _validationMessage = null;
       });
       return;
     }
@@ -97,15 +156,19 @@ class _TaskDetailPanelState extends State<TaskDetailPanel> {
     final path =
         '${dir.path}/signature-${DateTime.now().millisecondsSinceEpoch}.png';
     await writeBytesToPath(path, bytes);
+    if (!mounted) return;
     setState(() {
       _signaturePath = path;
       _signatureBytes = null;
+      _validationMessage = null;
     });
   }
 
   Future<void> _submit() async {
     final userId = context.read<AuthService>().currentUserId;
     if (userId == null) return;
+    final mine = _myAssignment(userId);
+    if (_locked(mine?.status)) return;
     final sync = context.read<OfflineSyncService>();
     setState(() => _submitting = true);
     try {
@@ -114,18 +177,44 @@ class _TaskDetailPanelState extends State<TaskDetailPanel> {
           _signatureControl.isFilled) {
         await _saveSignature();
       }
+      final message = ProofSubmission.validationMessage(
+        required: task.proofRequired,
+        hasPhoto: _photoPath != null || _photoBytes != null,
+        hasSignature: _signaturePath != null || _signatureBytes != null,
+        hasGps: _lat != null && _lng != null,
+      );
+      if (message != null) {
+        if (!mounted) return;
+        setState(() => _validationMessage = message);
+        showAppSnackBar(context, message);
+        return;
+      }
       await sync.queueCompletion(
-            taskRemoteId: task.id,
-            completedBy: userId,
-            localPhotoPath: kIsWeb ? null : _photoPath,
-            localPhotoBytes: _photoBytes,
-            localSignaturePath: kIsWeb ? null : _signaturePath,
-            localSignatureBytes: _signatureBytes,
-            gpsLat: _lat,
-            gpsLng: _lng,
-          );
+        taskRemoteId: task.id,
+        businessId: task.businessId,
+        completedBy: userId,
+        notes: _notesController.text,
+        localPhotoPath: kIsWeb ? null : _photoPath,
+        localPhotoBytes: _photoBytes,
+        localSignaturePath: kIsWeb ? null : _signaturePath,
+        localSignatureBytes: _signatureBytes,
+        gpsLat: _lat,
+        gpsLng: _lng,
+      );
       if (!mounted) return;
-      showAppSnackBar(context, 'Proof queued for sync');
+      var online = true;
+      try {
+        online = await sync.isOnline();
+      } catch (_) {
+        online = true;
+      }
+      if (!mounted) return;
+      final queued = !online
+          ? 'Proof saved on this device. It will upload when you are back online.'
+          : task.requiresApproval
+          ? 'Proof submitted for review'
+          : 'Proof queued for sync';
+      showAppSnackBar(context, queued);
       widget.onCompleted?.call();
     } catch (e) {
       if (mounted) showAppSnackBar(context, 'Submit failed: $e');
@@ -138,6 +227,17 @@ class _TaskDetailPanelState extends State<TaskDetailPanel> {
   Widget build(BuildContext context) {
     final proof = task.proofRequired.toSet();
     final due = task.dueDate?.toLocal();
+    final userId = context.read<AuthService>().currentUserId;
+    final mine = _myAssignment(userId);
+    final locked = _locked(mine?.status);
+    final caption = userId == null
+        ? null
+        : assignmentStatusCaption(task: task, assigneeId: userId);
+    final buttonLabel = mine?.status == AssignmentStatus.rejected
+        ? 'Resubmit proof'
+        : task.requiresApproval
+        ? 'Submit for review'
+        : 'Mark Complete';
     return Material(
       color: WebPalette.card,
       child: Column(
@@ -148,14 +248,20 @@ class _TaskDetailPanelState extends State<TaskDetailPanel> {
             child: Row(
               children: [
                 FilledButton.tonal(
-                  onPressed: _submitting ? null : _submit,
+                  onPressed: _submitting || locked ? null : _submit,
                   child: _submitting
                       ? const SizedBox(
                           width: 16,
                           height: 16,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Text('Mark Complete'),
+                      : Text(
+                          locked
+                              ? (mine?.status == AssignmentStatus.submitted
+                                    ? 'Waiting for review'
+                                    : 'Completed')
+                              : buttonLabel,
+                        ),
                 ),
                 const Spacer(),
                 if (widget.showClose && widget.onClose != null)
@@ -187,6 +293,29 @@ class _TaskDetailPanelState extends State<TaskDetailPanel> {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
+                if (caption != null) ...[
+                  const SizedBox(height: 12),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: mine?.status == AssignmentStatus.rejected
+                          ? const Color(0xFFFDECEA)
+                          : WebPalette.navSelected,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Text(
+                        caption,
+                        style: TextStyle(
+                          color: mine?.status == AssignmentStatus.rejected
+                              ? WebPalette.danger
+                              : WebPalette.primaryDeep,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 _MetaRow(
                   icon: Icons.people_outline,
@@ -194,8 +323,8 @@ class _TaskDetailPanelState extends State<TaskDetailPanel> {
                   value: task.assignments.isEmpty
                       ? 'None'
                       : task.assignments
-                          .map((a) => a.employeeName ?? a.employeeId)
-                          .join(', '),
+                            .map((a) => a.employeeName ?? a.employeeId)
+                            .join(', '),
                 ),
                 _MetaRow(
                   icon: Icons.flag_outlined,
@@ -219,6 +348,30 @@ class _TaskDetailPanelState extends State<TaskDetailPanel> {
                 ),
                 const SizedBox(height: 8),
                 Text(task.description ?? 'No description'),
+                if (!locked) ...[
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: _notesController,
+                    minLines: 2,
+                    maxLines: 4,
+                    maxLength: 1000,
+                    decoration: const InputDecoration(
+                      labelText: 'Notes',
+                      hintText: 'Optional note for the reviewer',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                ],
+                if (_validationMessage != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    _validationMessage!,
+                    style: const TextStyle(
+                      color: WebPalette.danger,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 20),
                 const Text(
                   'VERIFICATION REQUIREMENT',
@@ -234,7 +387,7 @@ class _TaskDetailPanelState extends State<TaskDetailPanel> {
                   const Text('No proof required to complete this task.'),
                 if (proof.contains(ProofType.photo)) ...[
                   FilledButton.icon(
-                    onPressed: _capturePhoto,
+                    onPressed: locked ? null : _capturePhoto,
                     icon: const Icon(Icons.photo_camera_outlined),
                     label: Text(
                       _photoPath == null ? 'Add photo proof' : 'Photo attached',
@@ -244,7 +397,7 @@ class _TaskDetailPanelState extends State<TaskDetailPanel> {
                 ],
                 if (proof.contains(ProofType.gps)) ...[
                   OutlinedButton.icon(
-                    onPressed: _captureLocation,
+                    onPressed: locked ? null : _captureLocation,
                     icon: const Icon(Icons.location_on_outlined),
                     label: Text(
                       _lat == null
@@ -257,14 +410,17 @@ class _TaskDetailPanelState extends State<TaskDetailPanel> {
                 if (proof.contains(ProofType.signature)) ...[
                   const Text('Signature'),
                   const SizedBox(height: 8),
-                  Container(
-                    height: 160,
-                    decoration: BoxDecoration(
-                      color: WebPalette.field,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: WebPalette.border),
+                  IgnorePointer(
+                    ignoring: locked,
+                    child: Container(
+                      height: 160,
+                      decoration: BoxDecoration(
+                        color: WebPalette.field,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: WebPalette.border),
+                      ),
+                      child: HandSignature(control: _signatureControl),
                     ),
-                    child: HandSignature(control: _signatureControl),
                   ),
                   if (_signaturePath != null)
                     const Padding(

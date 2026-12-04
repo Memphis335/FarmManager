@@ -50,9 +50,9 @@ class _MyTasksAgendaScreenState extends State<MyTasksAgendaScreen>
         context.read<AuthService>().currentUserId ?? session.profile?.id;
     if (businessId != null && userId != null) {
       context.read<MyTasksCubit>().load(
-            businessId: businessId,
-            assigneeId: userId,
-          );
+        businessId: businessId,
+        assigneeId: userId,
+      );
     }
   }
 
@@ -80,7 +80,9 @@ class _MyTasksAgendaScreenState extends State<MyTasksAgendaScreen>
               .cast<TaskModel?>()
               .firstWhere((_) => true, orElse: () => null);
           final total = open.length + done.length;
-          final percent = total == 0 ? 0 : ((done.length / total) * 100).round();
+          final percent = total == 0
+              ? 0
+              : ((done.length / total) * 100).round();
 
           return Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -118,8 +120,9 @@ class _MyTasksAgendaScreenState extends State<MyTasksAgendaScreen>
                         _FilterChip(
                           label: 'To Do ${todo.length}',
                           selected: _desktopTab == TaskWorkflowTab.todo,
-                          onSelected: () =>
-                              setState(() => _desktopTab = TaskWorkflowTab.todo),
+                          onSelected: () => setState(
+                            () => _desktopTab = TaskWorkflowTab.todo,
+                          ),
                         ),
                         _FilterChip(
                           label: 'In Progress ${progress.length}',
@@ -148,6 +151,7 @@ class _MyTasksAgendaScreenState extends State<MyTasksAgendaScreen>
                         (task) => TaskListCard(
                           task: task,
                           selected: task.id == selected?.id,
+                          statusLabel: _statusLabel(context, task),
                           onTap: () => setState(() => _selected = task),
                         ),
                       ),
@@ -207,14 +211,17 @@ class _MyTasksAgendaScreenState extends State<MyTasksAgendaScreen>
                 children: [
                   _TaskList(
                     tasks: state.grouped[TaskWorkflowTab.todo] ?? [],
+                    userId: _currentUserId(context),
                     onRefresh: _load,
                   ),
                   _TaskList(
                     tasks: state.grouped[TaskWorkflowTab.inProgress] ?? [],
+                    userId: _currentUserId(context),
                     onRefresh: _load,
                   ),
                   _TaskList(
                     tasks: state.grouped[TaskWorkflowTab.completed] ?? [],
+                    userId: _currentUserId(context),
                     onRefresh: _load,
                   ),
                 ],
@@ -225,6 +232,17 @@ class _MyTasksAgendaScreenState extends State<MyTasksAgendaScreen>
       ],
     );
   }
+}
+
+String? _currentUserId(BuildContext context) {
+  return context.read<AuthService>().currentUserId ??
+      context.read<SessionCubit>().state.profile?.id;
+}
+
+String? _statusLabel(BuildContext context, TaskModel task) {
+  final userId = _currentUserId(context);
+  if (userId == null) return null;
+  return assignmentStatusCaption(task: task, assigneeId: userId);
 }
 
 List<TaskModel> _tasksFor(
@@ -264,10 +282,11 @@ class _FilterChip extends StatelessWidget {
 }
 
 class _TaskList extends StatelessWidget {
-  const _TaskList({required this.tasks, required this.onRefresh});
+  const _TaskList({required this.tasks, required this.onRefresh, this.userId});
 
   final List<TaskModel> tasks;
   final VoidCallback onRefresh;
+  final String? userId;
 
   @override
   Widget build(BuildContext context) {
@@ -282,13 +301,15 @@ class _TaskList extends StatelessWidget {
         separatorBuilder: (_, _) => const SizedBox(height: 8),
         itemBuilder: (context, index) {
           final task = tasks[index];
+          final caption = userId == null
+              ? null
+              : assignmentStatusCaption(task: task, assigneeId: userId!);
+          final due = task.dueDate?.toLocal().toString() ?? 'No due date';
           return SurfaceCard(
             padding: EdgeInsets.zero,
             child: ListTile(
               title: Text(task.title),
-              subtitle: Text(
-                task.dueDate?.toLocal().toString() ?? 'No due date',
-              ),
+              subtitle: Text(caption == null ? due : '$due\n$caption'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => openTaskDetail(context, task),
             ),

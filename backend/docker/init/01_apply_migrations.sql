@@ -2,3 +2,5 @@
 \ir /migrations/20251031120000_initial_schema.sql
 \ir /migrations/20251031120001_rls_policies.sql
 \ir /migrations/20251031130000_invite_and_recurrence.sql
+\ir /migrations/20251123180000_assignments_tenancy_audit.sql
+\ir /migrations/20251204120000_proof_review_and_storage.sql

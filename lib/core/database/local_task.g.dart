@@ -2601,63 +2601,73 @@ const LocalTaskCompletionSchema = CollectionSchema(
   name: r'LocalTaskCompletion',
   id: 5699808751527655562,
   properties: {
-    r'completedAt': PropertySchema(
+    r'businessId': PropertySchema(
       id: 0,
+      name: r'businessId',
+      type: IsarType.string,
+    ),
+    r'completedAt': PropertySchema(
+      id: 1,
       name: r'completedAt',
       type: IsarType.dateTime,
     ),
     r'completedBy': PropertySchema(
-      id: 1,
+      id: 2,
       name: r'completedBy',
       type: IsarType.string,
     ),
     r'gpsLat': PropertySchema(
-      id: 2,
+      id: 3,
       name: r'gpsLat',
       type: IsarType.double,
     ),
     r'gpsLng': PropertySchema(
-      id: 3,
+      id: 4,
       name: r'gpsLng',
       type: IsarType.double,
     ),
     r'localId': PropertySchema(
-      id: 4,
+      id: 5,
       name: r'localId',
       type: IsarType.string,
     ),
     r'localPhotoPath': PropertySchema(
-      id: 5,
+      id: 6,
       name: r'localPhotoPath',
       type: IsarType.string,
     ),
     r'localSignaturePath': PropertySchema(
-      id: 6,
+      id: 7,
       name: r'localSignaturePath',
       type: IsarType.string,
     ),
+    r'notes': PropertySchema(
+      id: 8,
+      name: r'notes',
+      type: IsarType.string,
+    ),
     r'photoUrl': PropertySchema(
-      id: 7,
+      id: 9,
       name: r'photoUrl',
       type: IsarType.string,
     ),
     r'remoteId': PropertySchema(
-      id: 8,
+      id: 10,
       name: r'remoteId',
       type: IsarType.string,
     ),
     r'signatureUrl': PropertySchema(
-      id: 9,
+      id: 11,
       name: r'signatureUrl',
       type: IsarType.string,
     ),
     r'syncStatus': PropertySchema(
-      id: 10,
+      id: 12,
       name: r'syncStatus',
       type: IsarType.string,
     ),
     r'taskRemoteId': PropertySchema(
-      id: 11,
+      id: 13,
       name: r'taskRemoteId',
       type: IsarType.string,
     )
@@ -2696,6 +2706,12 @@ int _localTaskCompletionEstimateSize(
   Map<Type, List<int>> allOffsets,
 ) {
   var bytesCount = offsets.last;
+  {
+    final value = object.businessId;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
   bytesCount += 3 + object.completedBy.length * 3;
   bytesCount += 3 + object.localId.length * 3;
   {
@@ -2706,6 +2722,12 @@ int _localTaskCompletionEstimateSize(
   }
   {
     final value = object.localSignaturePath;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
+    final value = object.notes;
     if (value != null) {
       bytesCount += 3 + value.length * 3;
     }
@@ -2739,18 +2761,20 @@ void _localTaskCompletionSerialize(
   List<int> offsets,
   Map<Type, List<int>> allOffsets,
 ) {
-  writer.writeDateTime(offsets[0], object.completedAt);
-  writer.writeString(offsets[1], object.completedBy);
-  writer.writeDouble(offsets[2], object.gpsLat);
-  writer.writeDouble(offsets[3], object.gpsLng);
-  writer.writeString(offsets[4], object.localId);
-  writer.writeString(offsets[5], object.localPhotoPath);
-  writer.writeString(offsets[6], object.localSignaturePath);
-  writer.writeString(offsets[7], object.photoUrl);
-  writer.writeString(offsets[8], object.remoteId);
-  writer.writeString(offsets[9], object.signatureUrl);
-  writer.writeString(offsets[10], object.syncStatus);
-  writer.writeString(offsets[11], object.taskRemoteId);
+  writer.writeString(offsets[0], object.businessId);
+  writer.writeDateTime(offsets[1], object.completedAt);
+  writer.writeString(offsets[2], object.completedBy);
+  writer.writeDouble(offsets[3], object.gpsLat);
+  writer.writeDouble(offsets[4], object.gpsLng);
+  writer.writeString(offsets[5], object.localId);
+  writer.writeString(offsets[6], object.localPhotoPath);
+  writer.writeString(offsets[7], object.localSignaturePath);
+  writer.writeString(offsets[8], object.notes);
+  writer.writeString(offsets[9], object.photoUrl);
+  writer.writeString(offsets[10], object.remoteId);
+  writer.writeString(offsets[11], object.signatureUrl);
+  writer.writeString(offsets[12], object.syncStatus);
+  writer.writeString(offsets[13], object.taskRemoteId);
 }
 
 LocalTaskCompletion _localTaskCompletionDeserialize(
@@ -2760,19 +2784,21 @@ LocalTaskCompletion _localTaskCompletionDeserialize(
   Map<Type, List<int>> allOffsets,
 ) {
   final object = LocalTaskCompletion();
-  object.completedAt = reader.readDateTime(offsets[0]);
-  object.completedBy = reader.readString(offsets[1]);
-  object.gpsLat = reader.readDoubleOrNull(offsets[2]);
-  object.gpsLng = reader.readDoubleOrNull(offsets[3]);
+  object.businessId = reader.readStringOrNull(offsets[0]);
+  object.completedAt = reader.readDateTime(offsets[1]);
+  object.completedBy = reader.readString(offsets[2]);
+  object.gpsLat = reader.readDoubleOrNull(offsets[3]);
+  object.gpsLng = reader.readDoubleOrNull(offsets[4]);
   object.isarId = id;
-  object.localId = reader.readString(offsets[4]);
-  object.localPhotoPath = reader.readStringOrNull(offsets[5]);
-  object.localSignaturePath = reader.readStringOrNull(offsets[6]);
-  object.photoUrl = reader.readStringOrNull(offsets[7]);
-  object.remoteId = reader.readStringOrNull(offsets[8]);
-  object.signatureUrl = reader.readStringOrNull(offsets[9]);
-  object.syncStatus = reader.readString(offsets[10]);
-  object.taskRemoteId = reader.readString(offsets[11]);
+  object.localId = reader.readString(offsets[5]);
+  object.localPhotoPath = reader.readStringOrNull(offsets[6]);
+  object.localSignaturePath = reader.readStringOrNull(offsets[7]);
+  object.notes = reader.readStringOrNull(offsets[8]);
+  object.photoUrl = reader.readStringOrNull(offsets[9]);
+  object.remoteId = reader.readStringOrNull(offsets[10]);
+  object.signatureUrl = reader.readStringOrNull(offsets[11]);
+  object.syncStatus = reader.readString(offsets[12]);
+  object.taskRemoteId = reader.readString(offsets[13]);
   return object;
 }
 
@@ -2784,17 +2810,17 @@ P _localTaskCompletionDeserializeProp<P>(
 ) {
   switch (propertyId) {
     case 0:
-      return (reader.readDateTime(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 1:
-      return (reader.readString(offset)) as P;
+      return (reader.readDateTime(offset)) as P;
     case 2:
-      return (reader.readDoubleOrNull(offset)) as P;
+      return (reader.readString(offset)) as P;
     case 3:
       return (reader.readDoubleOrNull(offset)) as P;
     case 4:
-      return (reader.readString(offset)) as P;
+      return (reader.readDoubleOrNull(offset)) as P;
     case 5:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readString(offset)) as P;
     case 6:
       return (reader.readStringOrNull(offset)) as P;
     case 7:
@@ -2804,8 +2830,12 @@ P _localTaskCompletionDeserializeProp<P>(
     case 9:
       return (reader.readStringOrNull(offset)) as P;
     case 10:
-      return (reader.readString(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 11:
+      return (reader.readStringOrNull(offset)) as P;
+    case 12:
+      return (reader.readString(offset)) as P;
+    case 13:
       return (reader.readString(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -3010,6 +3040,160 @@ extension LocalTaskCompletionQueryWhere
 
 extension LocalTaskCompletionQueryFilter on QueryBuilder<LocalTaskCompletion,
     LocalTaskCompletion, QFilterCondition> {
+  QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterFilterCondition>
+      businessIdIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'businessId',
+      ));
+    });
+  }
+
+  QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterFilterCondition>
+      businessIdIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'businessId',
+      ));
+    });
+  }
+
+  QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterFilterCondition>
+      businessIdEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'businessId',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterFilterCondition>
+      businessIdGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'businessId',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterFilterCondition>
+      businessIdLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'businessId',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterFilterCondition>
+      businessIdBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'businessId',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterFilterCondition>
+      businessIdStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.startsWith(
+        property: r'businessId',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterFilterCondition>
+      businessIdEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.endsWith(
+        property: r'businessId',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterFilterCondition>
+      businessIdContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.contains(
+        property: r'businessId',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterFilterCondition>
+      businessIdMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.matches(
+        property: r'businessId',
+        wildcard: pattern,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterFilterCondition>
+      businessIdIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'businessId',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterFilterCondition>
+      businessIdIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        property: r'businessId',
+        value: '',
+      ));
+    });
+  }
+
   QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterFilterCondition>
       completedAtEqualTo(DateTime value) {
     return QueryBuilder.apply(this, (query) {
@@ -3871,6 +4055,160 @@ extension LocalTaskCompletionQueryFilter on QueryBuilder<LocalTaskCompletion,
   }
 
   QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterFilterCondition>
+      notesIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'notes',
+      ));
+    });
+  }
+
+  QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterFilterCondition>
+      notesIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'notes',
+      ));
+    });
+  }
+
+  QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterFilterCondition>
+      notesEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'notes',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterFilterCondition>
+      notesGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'notes',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterFilterCondition>
+      notesLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'notes',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterFilterCondition>
+      notesBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'notes',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterFilterCondition>
+      notesStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.startsWith(
+        property: r'notes',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterFilterCondition>
+      notesEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.endsWith(
+        property: r'notes',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterFilterCondition>
+      notesContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.contains(
+        property: r'notes',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterFilterCondition>
+      notesMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.matches(
+        property: r'notes',
+        wildcard: pattern,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterFilterCondition>
+      notesIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'notes',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterFilterCondition>
+      notesIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        property: r'notes',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterFilterCondition>
       photoUrlIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(const FilterCondition.isNull(
@@ -4614,6 +4952,20 @@ extension LocalTaskCompletionQueryLinks on QueryBuilder<LocalTaskCompletion,
 extension LocalTaskCompletionQuerySortBy
     on QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QSortBy> {
   QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterSortBy>
+      sortByBusinessId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'businessId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterSortBy>
+      sortByBusinessIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'businessId', Sort.desc);
+    });
+  }
+
+  QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterSortBy>
       sortByCompletedAt() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'completedAt', Sort.asc);
@@ -4712,6 +5064,20 @@ extension LocalTaskCompletionQuerySortBy
   }
 
   QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterSortBy>
+      sortByNotes() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'notes', Sort.asc);
+    });
+  }
+
+  QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterSortBy>
+      sortByNotesDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'notes', Sort.desc);
+    });
+  }
+
+  QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterSortBy>
       sortByPhotoUrl() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'photoUrl', Sort.asc);
@@ -4784,6 +5150,20 @@ extension LocalTaskCompletionQuerySortBy
 
 extension LocalTaskCompletionQuerySortThenBy
     on QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QSortThenBy> {
+  QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterSortBy>
+      thenByBusinessId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'businessId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterSortBy>
+      thenByBusinessIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'businessId', Sort.desc);
+    });
+  }
+
   QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterSortBy>
       thenByCompletedAt() {
     return QueryBuilder.apply(this, (query) {
@@ -4897,6 +5277,20 @@ extension LocalTaskCompletionQuerySortThenBy
   }
 
   QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterSortBy>
+      thenByNotes() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'notes', Sort.asc);
+    });
+  }
+
+  QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterSortBy>
+      thenByNotesDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'notes', Sort.desc);
+    });
+  }
+
+  QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QAfterSortBy>
       thenByPhotoUrl() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'photoUrl', Sort.asc);
@@ -4970,6 +5364,13 @@ extension LocalTaskCompletionQuerySortThenBy
 extension LocalTaskCompletionQueryWhereDistinct
     on QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QDistinct> {
   QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QDistinct>
+      distinctByBusinessId({bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'businessId', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QDistinct>
       distinctByCompletedAt() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'completedAt');
@@ -5021,6 +5422,13 @@ extension LocalTaskCompletionQueryWhereDistinct
   }
 
   QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QDistinct>
+      distinctByNotes({bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'notes', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<LocalTaskCompletion, LocalTaskCompletion, QDistinct>
       distinctByPhotoUrl({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'photoUrl', caseSensitive: caseSensitive);
@@ -5061,6 +5469,13 @@ extension LocalTaskCompletionQueryProperty
   QueryBuilder<LocalTaskCompletion, int, QQueryOperations> isarIdProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'isarId');
+    });
+  }
+
+  QueryBuilder<LocalTaskCompletion, String?, QQueryOperations>
+      businessIdProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'businessId');
     });
   }
 
@@ -5110,6 +5525,12 @@ extension LocalTaskCompletionQueryProperty
       localSignaturePathProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'localSignaturePath');
+    });
+  }
+
+  QueryBuilder<LocalTaskCompletion, String?, QQueryOperations> notesProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'notes');
     });
   }
 

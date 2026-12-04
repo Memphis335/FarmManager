@@ -75,6 +75,7 @@ class _FarmManagerAppState extends State<FarmManagerApp> {
             create: (_) => ManagerDashboardCubit(
               taskService: deps.taskService,
               taskRepository: deps.taskRepository,
+              isOnline: deps.offlineSyncService.isOnline,
             ),
           ),
           BlocProvider(

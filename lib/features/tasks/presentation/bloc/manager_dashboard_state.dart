@@ -9,17 +9,19 @@ class ManagerDashboardState extends Equatable {
     this.completionsThisWeek = 0,
     this.recentCompletions = const [],
     this.tasks = const [],
+    this.pendingReviews = const [],
     this.error,
   });
 
   const ManagerDashboardState.initial()
-      : this(status: ManagerDashboardStatus.initial);
+    : this(status: ManagerDashboardStatus.initial);
 
   factory ManagerDashboardState.ready({
     required int activeTasks,
     required int completionsThisWeek,
     required List<TaskCompletionModel> recentCompletions,
     required List<TaskModel> tasks,
+    List<PendingReviewItem> pendingReviews = const [],
   }) {
     return ManagerDashboardState(
       status: ManagerDashboardStatus.ready,
@@ -27,6 +29,7 @@ class ManagerDashboardState extends Equatable {
       completionsThisWeek: completionsThisWeek,
       recentCompletions: recentCompletions,
       tasks: tasks,
+      pendingReviews: pendingReviews,
     );
   }
 
@@ -42,6 +45,7 @@ class ManagerDashboardState extends Equatable {
   final int completionsThisWeek;
   final List<TaskCompletionModel> recentCompletions;
   final List<TaskModel> tasks;
+  final List<PendingReviewItem> pendingReviews;
   final String? error;
 
   ManagerDashboardState copyWith({
@@ -50,6 +54,7 @@ class ManagerDashboardState extends Equatable {
     int? completionsThisWeek,
     List<TaskCompletionModel>? recentCompletions,
     List<TaskModel>? tasks,
+    List<PendingReviewItem>? pendingReviews,
     String? error,
   }) {
     return ManagerDashboardState(
@@ -58,17 +63,19 @@ class ManagerDashboardState extends Equatable {
       completionsThisWeek: completionsThisWeek ?? this.completionsThisWeek,
       recentCompletions: recentCompletions ?? this.recentCompletions,
       tasks: tasks ?? this.tasks,
+      pendingReviews: pendingReviews ?? this.pendingReviews,
       error: error,
     );
   }
 
   @override
   List<Object?> get props => [
-        status,
-        activeTasks,
-        completionsThisWeek,
-        recentCompletions,
-        tasks,
-        error,
-      ];
+    status,
+    activeTasks,
+    completionsThisWeek,
+    recentCompletions,
+    tasks,
+    pendingReviews,
+    error,
+  ];
 }

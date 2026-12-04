@@ -38,11 +38,16 @@ abstract final class LocalTaskMapper {
     );
   }
 
-  static QueuedCompletion fromRemoteCompletion(TaskCompletionModel model) {
+  static QueuedCompletion fromRemoteCompletion(
+    TaskCompletionModel model, {
+    String? businessId,
+  }) {
     return QueuedCompletion(
       localId: model.id,
       remoteId: model.id,
       taskRemoteId: model.taskId,
+      businessId: businessId,
+      notes: model.notes,
       completedBy: model.completedBy,
       completedAt: model.completedAt,
       photoUrl: model.photoUrl,
@@ -63,6 +68,7 @@ abstract final class LocalTaskMapper {
       signatureUrl: completion.signatureUrl,
       gpsLat: completion.gpsLat,
       gpsLng: completion.gpsLng,
+      notes: completion.notes,
       syncStatus: SyncStatus.fromJson(completion.syncStatus),
     );
   }

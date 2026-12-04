@@ -106,4 +106,22 @@ BEGIN
       now() + interval '2 days', v_owner
     )
   ON CONFLICT (id) DO NOTHING;
+
+  -- Photo, signature, and photo+GPS tasks wait for Mara to approve.
+  -- Morning livestock count completes as soon as Sam submits GPS.
+  UPDATE public.tasks
+  SET requires_approval = true
+  WHERE id IN (
+    'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1',
+    'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb3',
+    'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb4'
+  );
+
+  INSERT INTO public.task_assignments (task_id, employee_id, status)
+  VALUES
+    ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1', v_sam, 'pending'),
+    ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2', v_sam, 'pending'),
+    ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb3', v_jordan, 'pending'),
+    ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb4', v_jordan, 'pending')
+  ON CONFLICT (task_id, employee_id) DO NOTHING;
 END $$;
