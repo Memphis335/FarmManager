@@ -11,6 +11,7 @@ import '../../features/auth/presentation/pages/invite_onboarding_page.dart';
 import '../../features/auth/presentation/pages/login_screen.dart';
 import '../../features/business/presentation/pages/business_onboarding_screen.dart';
 import '../../features/business/presentation/pages/employee_directory_screen.dart';
+import '../../features/notifications/presentation/pages/notifications_inbox_screen.dart';
 import '../../features/tasks/presentation/pages/my_tasks_agenda_screen.dart';
 import '../../features/tasks/presentation/pages/role_home_screen.dart';
 import '../../features/tasks/presentation/pages/task_builder_screen.dart';
@@ -39,7 +40,9 @@ abstract final class AppRouter {
         if (signedIn && path == '/login') {
           return '/home';
         }
-        if (signedIn && path != invitePath && !path.startsWith('$invitePath/')) {
+        if (signedIn &&
+            path != invitePath &&
+            !path.startsWith('$invitePath/')) {
           final session = context.read<SessionCubit>().state;
           final ready = session.status == SessionStatus.authenticated;
           if (ready && session.businesses.isEmpty && path != '/onboard') {
@@ -80,9 +83,8 @@ abstract final class AppRouter {
           // UUID only, so `/tasks/new` stays on the task builder route.
           path: '/tasks/:taskId([0-9a-fA-F-]{36})',
           name: 'task-detail',
-          builder: (context, state) => TaskDetailScreen(
-            taskId: state.pathParameters['taskId']!,
-          ),
+          builder: (context, state) =>
+              TaskDetailScreen(taskId: state.pathParameters['taskId']!),
         ),
         StatefulShellRoute.indexedStack(
           builder: (context, state, navigationShell) {
@@ -104,12 +106,13 @@ abstract final class AppRouter {
                   path: '/team',
                   name: 'team',
                   redirect: (context, state) {
-                    final isManager =
-                        context.read<SessionCubit>().state.isManager;
+                    final isManager = context
+                        .read<SessionCubit>()
+                        .state
+                        .isManager;
                     return isManager ? null : '/home';
                   },
-                  builder: (context, state) =>
-                      const EmployeeDirectoryScreen(),
+                  builder: (context, state) => const EmployeeDirectoryScreen(),
                 ),
               ],
             ),
@@ -119,8 +122,10 @@ abstract final class AppRouter {
                   path: '/tasks/new',
                   name: 'task-new',
                   redirect: (context, state) {
-                    final isManager =
-                        context.read<SessionCubit>().state.isManager;
+                    final isManager = context
+                        .read<SessionCubit>()
+                        .state
+                        .isManager;
                     return isManager ? null : '/home';
                   },
                   builder: (context, state) => const TaskBuilderScreen(),
@@ -142,6 +147,15 @@ abstract final class AppRouter {
                   path: '/settings',
                   name: 'settings',
                   builder: (context, state) => const AccountSettingsScreen(),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: '/inbox',
+                  name: 'inbox',
+                  builder: (context, state) => const NotificationsInboxScreen(),
                 ),
               ],
             ),

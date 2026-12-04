@@ -8,6 +8,9 @@ import 'core/router/app_router.dart';
 import 'core/session/session_cubit.dart';
 import 'core/theme/app_theme.dart';
 import 'features/business/presentation/bloc/employee_directory_cubit.dart';
+import 'features/notifications/data/notification_repository.dart';
+import 'features/notifications/presentation/bloc/notifications_cubit.dart';
+import 'features/notifications/presentation/notifications_binder.dart';
 import 'features/tasks/presentation/bloc/manager_dashboard_cubit.dart';
 import 'features/tasks/presentation/bloc/my_tasks_cubit.dart';
 
@@ -36,6 +39,7 @@ class _FarmManagerAppState extends State<FarmManagerApp> {
     _sessionCubit = SessionCubit(
       authService: widget.deps.authService,
       businessService: widget.deps.businessService,
+      beforeSignOut: [widget.deps.pushNotificationService.deleteCurrentToken],
     )..refresh();
     widget.deps.authRefreshNotifier.addListener(_onAuthChanged);
     _router = AppRouter.create(
@@ -66,6 +70,9 @@ class _FarmManagerAppState extends State<FarmManagerApp> {
         RepositoryProvider.value(value: deps.businessService),
         RepositoryProvider.value(value: deps.taskService),
         RepositoryProvider.value(value: deps.taskRepository),
+        RepositoryProvider<NotificationRepository>.value(
+          value: deps.notificationRepository,
+        ),
         RepositoryProvider.value(value: deps.offlineSyncService),
       ],
       child: MultiBlocProvider(
@@ -87,13 +94,21 @@ class _FarmManagerAppState extends State<FarmManagerApp> {
               taskRepository: deps.taskRepository,
             ),
           ),
+          BlocProvider(
+            create: (_) => NotificationsCubit(deps.notificationRepository),
+          ),
         ],
         child: MaterialApp.router(
           title: AppConstants.appName,
           theme: AppTheme.light(),
           routerConfig: _router,
           builder: (context, child) {
-            return Scaffold(body: child ?? const SizedBox.shrink());
+            return Scaffold(
+              body: NotificationsBinder(
+                push: deps.pushNotificationService,
+                child: child ?? const SizedBox.shrink(),
+              ),
+            );
           },
         ),
       ),

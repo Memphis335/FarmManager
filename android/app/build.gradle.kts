@@ -47,3 +47,9 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+// Optional. Without google-services.json the Dart layer skips Firebase and the
+// app still builds. Drop the file in android/app/ to turn on native Android init.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}

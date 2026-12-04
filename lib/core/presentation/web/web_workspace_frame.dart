@@ -3,10 +3,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../features/business/presentation/widgets/business_switcher_dropdown.dart';
+import '../../../features/notifications/presentation/bloc/notifications_cubit.dart';
+import '../../../features/notifications/presentation/widgets/notification_bell.dart';
 import '../../session/session_cubit.dart';
 import '../../theme/web_palette.dart';
 
-enum WebNav { overview, myDay, tasks, team, settings }
+enum WebNav { overview, myDay, tasks, team, inbox, settings }
 
 class WebWorkspaceFrame extends StatelessWidget {
   const WebWorkspaceFrame({
@@ -30,6 +32,7 @@ class WebWorkspaceFrame extends StatelessWidget {
       return WebNav.myDay;
     }
     if (path.startsWith('/team')) return WebNav.team;
+    if (path.startsWith('/inbox')) return WebNav.inbox;
     if (path.startsWith('/settings')) return WebNav.settings;
     return WebNav.overview;
   }
@@ -44,6 +47,8 @@ class WebWorkspaceFrame extends StatelessWidget {
         context.go('/tasks/new');
       case WebNav.team:
         context.go('/team');
+      case WebNav.inbox:
+        context.go('/inbox');
       case WebNav.settings:
         context.go('/settings');
     }
@@ -51,8 +56,11 @@ class WebWorkspaceFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final unread = context.watch<NotificationsCubit>().state.unreadCount;
     final initial = (userLabel ?? workspaceName).trim();
-    final letter = initial.isEmpty ? 'W' : initial.characters.first.toUpperCase();
+    final letter = initial.isEmpty
+        ? 'W'
+        : initial.characters.first.toUpperCase();
 
     return Scaffold(
       backgroundColor: WebPalette.canvas,
@@ -72,7 +80,11 @@ class WebWorkspaceFrame extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        const Icon(Icons.task_alt, color: WebPalette.primary, size: 22),
+                        const Icon(
+                          Icons.task_alt,
+                          color: WebPalette.primary,
+                          size: 22,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -115,6 +127,12 @@ class WebWorkspaceFrame extends StatelessWidget {
                         onTap: () => _go(context, WebNav.team),
                       ),
                     _NavItem(
+                      icon: Icons.notifications_outlined,
+                      label: unread > 0 ? 'Inbox ($unread)' : 'Inbox',
+                      selected: current == WebNav.inbox,
+                      onTap: () => _go(context, WebNav.inbox),
+                    ),
+                    _NavItem(
                       icon: Icons.settings_outlined,
                       label: 'Settings',
                       selected: current == WebNav.settings,
@@ -133,7 +151,9 @@ class WebWorkspaceFrame extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 24),
                   decoration: const BoxDecoration(
                     color: WebPalette.card,
-                    border: Border(bottom: BorderSide(color: WebPalette.border)),
+                    border: Border(
+                      bottom: BorderSide(color: WebPalette.border),
+                    ),
                   ),
                   child: Row(
                     children: [
@@ -150,10 +170,13 @@ class WebWorkspaceFrame extends StatelessWidget {
                               isDense: true,
                               filled: true,
                               fillColor: WebPalette.field,
-                              hintText: 'Search tasks, people, or operations...',
+                              hintText:
+                                  'Search tasks, people, or operations...',
                               prefixIcon: Icon(Icons.search, size: 20),
                               border: OutlineInputBorder(
-                                borderRadius: BorderRadius.all(Radius.circular(20)),
+                                borderRadius: BorderRadius.all(
+                                  Radius.circular(20),
+                                ),
                                 borderSide: BorderSide.none,
                               ),
                             ),
@@ -161,6 +184,7 @@ class WebWorkspaceFrame extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 12),
+                      const NotificationBellButton(),
                       IconButton(
                         tooltip: 'Sign out',
                         onPressed: () => context.read<SessionCubit>().signOut(),
