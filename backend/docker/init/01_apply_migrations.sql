@@ -5,3 +5,4 @@
 \ir /migrations/20251123180000_assignments_tenancy_audit.sql
 \ir /migrations/20251204120000_proof_review_and_storage.sql
 \ir /migrations/20251204130000_notifications_inbox.sql
+\ir /migrations/20251204160000_google_profile_metadata.sql

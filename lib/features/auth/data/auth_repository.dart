@@ -32,6 +32,20 @@ class AuthRepository {
     );
   }
 
+  /// Native Google sign-in. [accessToken] is required when the ID token
+  /// carries an `at_hash` claim. Nonce is omitted: iOS does not hand the raw
+  /// nonce back, and Auth is configured with `skip_nonce_check`.
+  Future<AuthResponse> signInWithGoogleIdToken({
+    required String idToken,
+    required String accessToken,
+  }) {
+    return _client.auth.signInWithIdToken(
+      provider: OAuthProvider.google,
+      idToken: idToken,
+      accessToken: accessToken,
+    );
+  }
+
   Future<AuthResponse> verifyEmailOtp({
     required String email,
     required String token,

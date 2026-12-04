@@ -2,9 +2,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../bootstrap/app_dependencies.dart';
+import '../constants/auth_redirect.dart';
 import '../presentation/app_shell.dart';
 import '../session/session_cubit.dart';
 import 'auth_refresh_notifier.dart';
+import 'post_login_redirect.dart';
 import '../../features/auth/presentation/bloc/login_bloc.dart';
 import '../../features/auth/presentation/pages/account_settings_screen.dart';
 import '../../features/auth/presentation/pages/invite_onboarding_page.dart';
@@ -38,7 +40,7 @@ abstract final class AppRouter {
           return '/login';
         }
         if (signedIn && path == '/login') {
-          return '/home';
+          return PostLoginRedirect.location(state.uri) ?? '/home';
         }
         if (signedIn &&
             path != invitePath &&
@@ -58,10 +60,17 @@ abstract final class AppRouter {
         GoRoute(
           path: '/login',
           name: 'login',
-          builder: (context, state) => BlocProvider(
-            create: (_) => LoginBloc(deps.authService),
-            child: const LoginScreen(),
-          ),
+          builder: (context, state) {
+            final next = PostLoginRedirect.location(state.uri);
+            return BlocProvider(
+              create: (_) => LoginBloc(
+                deps.authService,
+                redirectAfterAuth:
+                    next == null ? null : AuthRedirect.withPath(next),
+              ),
+              child: const LoginScreen(),
+            );
+          },
         ),
         GoRoute(
           path: '/onboard',

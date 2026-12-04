@@ -1,11 +1,15 @@
 import '../../../core/constants/auth_redirect.dart';
 import '../data/auth_repository.dart';
+import '../data/google_identity.dart';
 import '../data/models/user_profile.dart';
+import 'login_auth.dart';
 
-class AuthService {
-  AuthService(this._repository);
+class AuthService implements LoginAuth {
+  AuthService(this._repository, {GoogleIdentity? googleIdentity})
+    : _google = googleIdentity ?? GoogleIdentity(_repository);
 
   final AuthRepository _repository;
+  final GoogleIdentity _google;
 
   bool get isSignedIn => _repository.currentAuthUser != null;
 
@@ -17,6 +21,7 @@ class AuthService {
     return _repository.fetchProfile(id);
   }
 
+  @override
   Future<void> requestEmailLogin({
     required String email,
     String? redirectAfterAuth,
@@ -27,16 +32,17 @@ class AuthService {
     );
   }
 
+  @override
   Future<void> requestPhoneLogin({required String phone}) {
     return _repository.signInWithPhoneOtp(phone: phone);
   }
 
-  Future<bool> requestGoogleLogin({String? redirectAfterAuth}) {
-    return _repository.signInWithGoogle(
-      redirectTo: redirectAfterAuth ?? AuthRedirect.resolve(),
-    );
+  @override
+  Future<GoogleSignInResult> requestGoogleLogin({String? redirectAfterAuth}) {
+    return _google.signIn(redirectTo: redirectAfterAuth);
   }
 
+  @override
   Future<void> verifyEmailLogin({
     required String email,
     required String otp,
@@ -44,6 +50,7 @@ class AuthService {
     await _repository.verifyEmailOtp(email: email, token: otp);
   }
 
+  @override
   Future<void> verifyPhoneLogin({
     required String phone,
     required String otp,
@@ -75,5 +82,8 @@ class AuthService {
     );
   }
 
-  Future<void> signOut() => _repository.signOut();
+  Future<void> signOut() async {
+    await _repository.signOut();
+    await GoogleIdentity.signOutIfPrepared();
+  }
 }

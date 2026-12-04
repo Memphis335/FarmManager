@@ -7,6 +7,7 @@ import '../database/open_local_database.dart';
 import '../router/auth_refresh_notifier.dart';
 import '../sync/offline_sync_service.dart';
 import '../../features/auth/data/auth_repository.dart';
+import '../../features/auth/data/google_identity.dart';
 import '../../features/auth/data/invite_repository.dart';
 import '../../features/auth/domain/auth_service.dart';
 import '../../features/auth/domain/invite_service.dart';
@@ -62,6 +63,8 @@ class AppDependencies {
     if (kIsWeb) {
       await _recoverWebAuthSessionIfNeeded();
     }
+
+    await GoogleIdentity.prepare();
 
     final client = Supabase.instance.client;
     final localStore = await openLocalDatabase();

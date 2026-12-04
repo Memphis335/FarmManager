@@ -73,6 +73,7 @@ supabase db push
 4. `20251123180000_assignments_tenancy_audit.sql` — multi-assignee tasks, approval flag, audit, notifications, private `task-proofs` bucket  
 5. `20251204120000_proof_review_and_storage.sql` — `storage.objects` RLS, `review_assignment`, review trigger (audit + `notify_user`)  
 6. `20251204130000_notifications_inbox.sql` — inbox columns, preferences, device tokens, reminders, push trigger  
+7. `20251204160000_google_profile_metadata.sql` — profile name and photo from Google metadata (`name` / `picture` as well as `full_name` / `avatar_url`)  
 
 See [supabase/README.md](./supabase/README.md) for RLS overview.
 
@@ -177,3 +178,11 @@ On launch the app requests notification permission, upserts the FCM token throug
 - Invites: pre-auth preview via `get_invitation_by_token(token)`; accept via `accept_invitation(token)` after sign-in  
 
 Never ship the **service role** key in the Flutter app.
+
+## Google sign-in
+
+`config.toml` enables `[auth.external.google]`. The client ID and secret are read from the environment (`SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID`, `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET` in `backend/.env`). See the root [README](../README.md) for the Google Cloud clients, the SHA-1 fingerprint, the iOS URL scheme, and the hosted dashboard settings. Do not commit the client secret.
+
+`skip_nonce_check` is true so native iOS ID tokens are accepted. Redirect allow-list entries include `/login` and `/invite`.
+
+`20251204160000_google_profile_metadata.sql` updates `handle_new_user` so a Google account's name and photo are stored. Web OAuth metadata uses `full_name` and `avatar_url`. Native ID tokens use `name` and `picture`. Docker init applies it after `20251204130000_notifications_inbox.sql`.
