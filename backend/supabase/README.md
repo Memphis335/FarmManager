@@ -35,6 +35,7 @@ supabase db push
 4. `20251123180000_assignments_tenancy_audit.sql` — assignments, audit, notifications, private `task-proofs` bucket  
 5. `20251204120000_proof_review_and_storage.sql` — `storage.objects` policies, `review_assignment` RPC, review status guard  
 6. `20251204130000_notifications_inbox.sql` — preferences, device tokens, reminders, realtime  
+7. `20251204160000_google_profile_metadata.sql` — Google name and photo on the profile-on-signup trigger  
 
 `supabase db push` from `backend/` applies migrations that are not on the linked remote yet. Push, pg_cron, and the webhook are documented in [../README.md](../README.md).
 

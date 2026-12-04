@@ -17,7 +17,7 @@ flowchart LR
     Sync[OfflineSyncService]
   end
   subgraph cloud [Supabase]
-    Auth[Auth OTP / Magic link]
+    Auth[Auth OTP / Google]
     PG[(PostgreSQL + RLS)]
     S3[Storage task-proofs]
   end
@@ -95,4 +95,73 @@ flutter test
 
 ## Key packages
 
-`flutter_bloc`, `go_router`, `supabase_flutter`, `isar`, `connectivity_plus`, `image_picker`, `hand_signature`, `geolocator`
+`flutter_bloc`, `go_router`, `supabase_flutter`, `google_sign_in`, `isar`, `connectivity_plus`, `image_picker`, `hand_signature`, `geolocator`
+
+## Google sign-in
+
+Email OTP and magic links stay as they are. SMS stays on the login screen. The Google button is hidden until the client IDs below are set, so a build without them still signs in with email.
+
+Android and iOS use `google_sign_in` and `supabase.auth.signInWithIdToken`. Web (and desktop) use `supabase.auth.signInWithOAuth` and return to `/login`, or to `/invite?token=` when the person opened an invite. A new account with no business is sent to `/onboard`. An invite is accepted on `/invite?token=` after sign-in; signing in does not skip that screen.
+
+`skip_nonce_check` is on because the iOS Google SDK can put a nonce in the ID token that the app cannot read. Leave it on in the hosted dashboard as well.
+
+Do not commit the Web client secret, a filled-in `env/dart_defines.json`, or `backend/.env`. The iOS client ID is not that secret. It has to be in the app (dart-define and `Info.plist`) or iOS sign-in cannot return to the app.
+
+### Values you supply
+
+| Name | Where it goes |
+|---|---|
+| Web client ID | `GOOGLE_WEB_CLIENT_ID` in `env/dart_defines.json`. First ID in `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID`. |
+| Web client secret | `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET` only. Never in the Flutter app. |
+| iOS client ID | `GOOGLE_IOS_CLIENT_ID`. `GIDClientID` in `ios/Runner/Info.plist`. Second ID in the Supabase client ID list. |
+| Reversed iOS client ID | URL scheme in `ios/Runner/Info.plist`: `com.googleusercontent.apps.<prefix>`, where `<prefix>` is the iOS client ID with `.apps.googleusercontent.com` removed. Replace the `REPLACEWITHIOSCLIENTID` placeholder. |
+| Android package | `com.farmmanager.farm_manager` on the Android OAuth client. No manifest change. |
+| Android SHA-1 | Debug and release fingerprints on that Android OAuth client. |
+| iOS bundle ID | `com.farmmanager.farmManager` on the iOS OAuth client. |
+| Supabase callback | Authorized redirect URI on the **Web** client: `https://<project-ref>.supabase.co/auth/v1/callback`. Local CLI: `http://127.0.0.1:54321/auth/v1/callback`. |
+
+`SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` is comma-separated, Web client ID first: `<web-client-id>,<ios-client-id>`. Append the Android client ID too if Google Cloud shows one and sign-in reports an audience mismatch.
+
+### Google Cloud
+
+1. Configure the OAuth consent screen (app name, support email, and the openid / email / profile scopes).
+2. Create a **Web application** client. Authorized JavaScript origins: `http://localhost:8080`, `http://127.0.0.1:8080`, and the production origin. Authorized redirect URIs: the Supabase callback URLs in the table above.
+3. Create an **Android** client. Package name `com.farmmanager.farm_manager`. Add the SHA-1 of the keystore you actually sign with.
+   Debug fingerprint:
+
+   ```bash
+   cd android
+   ./gradlew signingReport
+   ```
+
+   Use the SHA-1 under the `debug` variant for local devices. Add the release keystore SHA-1 before you ship. Google sign-in on Android fails without the matching fingerprint. The manifest does not need a Google intent filter.
+4. Create an **iOS** client with bundle ID `com.farmmanager.farmManager`. Copy its client ID into the dart-define, `GIDClientID`, and the reversed URL scheme.
+
+### Supabase
+
+Hosted project: Authentication → Providers → Google. Enable it. Client IDs as above (Web first). Client secret is the Web client secret. Turn **Skip nonce check** on.
+
+Authentication → URL configuration. Site URL is the app origin (`http://localhost:8080` locally). Redirect URLs include that origin, `…/login`, and `…/invite` (query strings included, so `/invite?token=` is allowed).
+
+Local stack, from `backend/` (`.env` is gitignored; start from the example):
+
+```bash
+cd backend
+cp .env.example .env
+# set SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID and SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET
+npx supabase start
+```
+
+`[auth.external.google]` is enabled in `config.toml`, so `supabase start` expects those two variables. Placeholders let the stack boot; Google sign-in itself fails until they are the real Web client ID (Web first, then iOS) and the Web client secret. After editing `config.toml`, run `npx supabase stop` then `npx supabase start`.
+
+Apply `backend/supabase/migrations/20251204160000_google_profile_metadata.sql` with the other migrations (`supabase db push`, or `supabase db reset` locally). It teaches the profile-on-signup trigger to read Google's `name` / `picture` as well as `full_name` / `avatar_url`.
+
+### Flutter
+
+```bash
+cp env/dart_defines.example.json env/dart_defines.json
+# set GOOGLE_WEB_CLIENT_ID and GOOGLE_IOS_CLIENT_ID
+flutter run -d chrome --web-port=8080 --dart-define-from-file=env/dart_defines.json
+```
+
+Leave either client ID empty and the Google button stays off. iOS needs both. Android and web need the Web client ID.

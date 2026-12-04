@@ -4,6 +4,8 @@
   "INVITE_BASE_URL": "http://localhost:8080",
   "APP_URL": "http://localhost:8080",
   "TASK_PROOFS_BUCKET": "task-proofs",
+  "GOOGLE_WEB_CLIENT_ID": "",
+  "GOOGLE_IOS_CLIENT_ID": "",
   "FIREBASE_PROJECT_ID": "",
   "FIREBASE_API_KEY": "",
   "FIREBASE_MESSAGING_SENDER_ID": "",

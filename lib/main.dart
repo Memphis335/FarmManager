@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -32,6 +34,7 @@ class FarmManagerApp extends StatefulWidget {
 class _FarmManagerAppState extends State<FarmManagerApp> {
   late final SessionCubit _sessionCubit;
   late final GoRouter _router;
+  late final StreamSubscription<SessionState> _sessionSubscription;
 
   @override
   void initState() {
@@ -46,6 +49,15 @@ class _FarmManagerAppState extends State<FarmManagerApp> {
       deps: widget.deps,
       refreshListenable: widget.deps.authRefreshNotifier,
     );
+    // Auth restores before this widget listens. Refresh the router after the
+    // session loads businesses so a new account reaches /onboard, and an
+    // invite return path is left alone.
+    _sessionSubscription = _sessionCubit.stream.listen((_) {
+      if (!mounted) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _router.refresh();
+      });
+    });
   }
 
   void _onAuthChanged() {
@@ -54,6 +66,7 @@ class _FarmManagerAppState extends State<FarmManagerApp> {
 
   @override
   void dispose() {
+    unawaited(_sessionSubscription.cancel());
     widget.deps.authRefreshNotifier.removeListener(_onAuthChanged);
     _sessionCubit.close();
     _router.dispose();

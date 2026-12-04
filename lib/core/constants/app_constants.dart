@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// Supabase and app URLs come only from compile-time environment variables.
 ///
 /// Pass them with `--dart-define` or `--dart-define-from-file=env/dart_defines.json`.
@@ -20,6 +22,27 @@ abstract final class AppConstants {
     'TASK_PROOFS_BUCKET',
     defaultValue: 'task-proofs',
   );
+
+  /// Web OAuth client ID. Android and iOS pass it as `serverClientId` so the
+  /// ID token audience is this client. Empty hides the Google button.
+  static const googleWebClientId = String.fromEnvironment(
+    'GOOGLE_WEB_CLIENT_ID',
+  );
+
+  /// iOS OAuth client ID. Required on iOS together with [googleWebClientId].
+  /// The same value belongs in `ios/Runner/Info.plist` as `GIDClientID`.
+  static const googleIosClientId = String.fromEnvironment(
+    'GOOGLE_IOS_CLIENT_ID',
+  );
+
+  /// Web and Android need the web client ID. iOS also needs the iOS client ID.
+  static bool get isGoogleSignInConfigured {
+    if (googleWebClientId.isEmpty) return false;
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+      return googleIosClientId.isNotEmpty;
+    }
+    return true;
+  }
 
   static void assertConfigured() {
     if (supabaseUrl.isEmpty || supabaseAnonKey.isEmpty) {

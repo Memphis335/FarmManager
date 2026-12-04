@@ -1,6 +1,14 @@
 part of 'login_bloc.dart';
 
-enum LoginStatus { idle, sending, otpSent, verifying, success, failure }
+enum LoginStatus {
+  idle,
+  sending,
+  otpSent,
+  verifying,
+  awaitingGoogle,
+  success,
+  failure,
+}
 
 class LoginState extends Equatable {
   const LoginState({

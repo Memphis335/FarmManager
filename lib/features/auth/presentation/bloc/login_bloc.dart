@@ -2,14 +2,13 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/constants/auth_redirect.dart';
-import '../../domain/auth_service.dart';
+import '../../domain/login_auth.dart';
 
 part 'login_event.dart';
 part 'login_state.dart';
 
 class LoginBloc extends Bloc<LoginEvent, LoginState> {
-  LoginBloc(this._authService) : super(const LoginState()) {
+  LoginBloc(this._auth, {this.redirectAfterAuth}) : super(const LoginState()) {
     on<LoginMethodChanged>(_onMethodChanged);
     on<LoginContactChanged>(_onContactChanged);
     on<LoginOtpChanged>(_onOtpChanged);
@@ -18,7 +17,11 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
     on<LoginGoogleRequested>(_onGoogle);
   }
 
-  final AuthService _authService;
+  final LoginAuth _auth;
+
+  /// Absolute URL to return to after Google or a magic link. Invite acceptance
+  /// passes the `/invite?token=` URL. Null keeps the usual app origin.
+  final String? redirectAfterAuth;
 
   void _onMethodChanged(LoginMethodChanged event, Emitter<LoginState> emit) {
     emit(state.copyWith(method: event.method, message: null, error: null));
@@ -39,24 +42,21 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
     emit(state.copyWith(status: LoginStatus.sending, error: null));
     try {
       if (state.method == LoginMethod.email) {
-        await _authService.requestEmailLogin(
+        await _auth.requestEmailLogin(
           email: state.contact.trim(),
-          redirectAfterAuth: AuthRedirect.resolve(),
+          redirectAfterAuth: redirectAfterAuth,
         );
       } else {
-        await _authService.requestPhoneLogin(phone: state.contact.trim());
+        await _auth.requestPhoneLogin(phone: state.contact.trim());
       }
       final hint = state.method == LoginMethod.email
           ? (kIsWeb
-              ? 'Open Inbucket, then use the 6-digit code here or click the magic link'
-              : 'Check your email for a code or magic link')
+                ? 'Open Inbucket, then use the 6-digit code here or click the magic link'
+                : 'Check your email for a code or magic link')
           : 'Check your phone for a code';
-      emit(state.copyWith(
-        status: LoginStatus.otpSent,
-        message: hint,
-      ));
+      emit(state.copyWith(status: LoginStatus.otpSent, message: hint));
     } catch (e) {
-      emit(state.copyWith(status: LoginStatus.failure, error: e.toString()));
+      emit(state.copyWith(status: LoginStatus.failure, error: _loginError(e)));
     }
   }
 
@@ -67,19 +67,19 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
     emit(state.copyWith(status: LoginStatus.verifying, error: null));
     try {
       if (state.method == LoginMethod.email) {
-        await _authService.verifyEmailLogin(
+        await _auth.verifyEmailLogin(
           email: state.contact.trim(),
           otp: state.otp.trim(),
         );
       } else {
-        await _authService.verifyPhoneLogin(
+        await _auth.verifyPhoneLogin(
           phone: state.contact.trim(),
           otp: state.otp.trim(),
         );
       }
       emit(state.copyWith(status: LoginStatus.success));
     } catch (e) {
-      emit(state.copyWith(status: LoginStatus.failure, error: e.toString()));
+      emit(state.copyWith(status: LoginStatus.failure, error: _loginError(e)));
     }
   }
 
@@ -87,15 +87,31 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
     LoginGoogleRequested event,
     Emitter<LoginState> emit,
   ) async {
-    emit(state.copyWith(status: LoginStatus.sending, error: null));
+    emit(state.copyWith(status: LoginStatus.awaitingGoogle, error: null));
     try {
-      await _authService.requestGoogleLogin();
-      emit(state.copyWith(
-        status: LoginStatus.otpSent,
-        message: 'Continue with Google in the opened window, then return here.',
-      ));
+      final result = await _auth.requestGoogleLogin(
+        redirectAfterAuth: redirectAfterAuth,
+      );
+      switch (result) {
+        case GoogleSignInResult.signedIn:
+          emit(state.copyWith(status: LoginStatus.success));
+        case GoogleSignInResult.redirectStarted:
+          emit(
+            state.copyWith(
+              status: LoginStatus.awaitingGoogle,
+              message: 'Continue with Google. Farm Manager opens again when sign-in finishes.',
+            ),
+          );
+        case GoogleSignInResult.cancelled:
+          emit(state.copyWith(status: LoginStatus.idle));
+      }
     } catch (e) {
-      emit(state.copyWith(status: LoginStatus.failure, error: e.toString()));
+      emit(state.copyWith(status: LoginStatus.failure, error: _loginError(e)));
     }
   }
+}
+
+String _loginError(Object error) {
+  if (error is StateError) return error.message;
+  return error.toString();
 }

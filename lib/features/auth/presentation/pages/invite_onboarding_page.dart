@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/router/post_login_redirect.dart';
 import '../../../../core/session/session_cubit.dart';
 import '../../domain/invite_service.dart';
 import '../bloc/invite_onboarding_bloc.dart';
@@ -68,7 +69,12 @@ class _InviteOnboardingScreenState extends State<InviteOnboardingScreen> {
                           contact: preview.contactInfo,
                           nameController: _nameController,
                           busy: state is InviteOnboardingAccepting,
-                          onSignIn: () => context.push('/login'),
+                          onSignIn: () => context.push(
+                            PostLoginRedirect.loginLocation(
+                              returnTo:
+                                  '/invite?token=${Uri.encodeQueryComponent(widget.token)}',
+                            ),
+                          ),
                           onAccept: () =>
                               context.read<InviteOnboardingBloc>().add(
                                     InviteOnboardingAcceptRequested(

@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/layout/breakpoints.dart';
+import '../../../../core/router/post_login_redirect.dart';
 import '../../../../core/session/session_cubit.dart';
 import '../../../../core/theme/web_palette.dart';
 import '../bloc/login_bloc.dart';
@@ -17,12 +19,21 @@ class LoginScreen extends StatelessWidget {
       listener: (context, state) async {
         if (state.status == LoginStatus.success) {
           await context.read<SessionCubit>().refresh();
-          if (context.mounted) context.go('/home');
+          if (!context.mounted) return;
+          final next = PostLoginRedirect.location(
+            GoRouterState.of(context).uri,
+          );
+          context.go(next ?? '/home');
         }
       },
       builder: (context, state) {
         final theme = Theme.of(context);
         final desktop = Breakpoints.isDesktop(context);
+        final googleReady = AppConstants.isGoogleSignInConfigured;
+        final busy =
+            state.status == LoginStatus.sending ||
+            state.status == LoginStatus.verifying ||
+            state.status == LoginStatus.awaitingGoogle;
         return Scaffold(
           backgroundColor: desktop ? WebPalette.canvas : null,
           body: Center(
@@ -30,7 +41,9 @@ class LoginScreen extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 420),
               child: Card(
                 elevation: 0,
-                color: desktop ? WebPalette.card : theme.colorScheme.surfaceContainerLow,
+                color: desktop
+                    ? WebPalette.card
+                    : theme.colorScheme.surfaceContainerLow,
                 child: Padding(
                   padding: const EdgeInsets.all(28),
                   child: Column(
@@ -82,8 +95,9 @@ class LoginScreen extends StatelessWidget {
                         keyboardType: state.method == LoginMethod.email
                             ? TextInputType.emailAddress
                             : TextInputType.phone,
-                        onChanged: (v) =>
-                            context.read<LoginBloc>().add(LoginContactChanged(v)),
+                        onChanged: (v) => context.read<LoginBloc>().add(
+                          LoginContactChanged(v),
+                        ),
                       ),
                       const SizedBox(height: 12),
                       if (state.status == LoginStatus.otpSent ||
@@ -117,28 +131,39 @@ class LoginScreen extends StatelessWidget {
                         ),
                       ],
                       const SizedBox(height: 20),
-                      OutlinedButton.icon(
-                        onPressed: state.status == LoginStatus.sending
-                            ? null
-                            : () => context
-                                .read<LoginBloc>()
-                                .add(const LoginGoogleRequested()),
-                        icon: const Icon(Icons.g_mobiledata),
-                        label: const Text('Continue with Google'),
-                      ),
-                      const SizedBox(height: 12),
+                      if (googleReady) ...[
+                        OutlinedButton.icon(
+                          onPressed: busy
+                              ? null
+                              : () => context.read<LoginBloc>().add(
+                                  const LoginGoogleRequested(),
+                                ),
+                          icon: state.status == LoginStatus.awaitingGoogle
+                              ? const SizedBox(
+                                  height: 18,
+                                  width: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.g_mobiledata),
+                          label: const Text('Continue with Google'),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
                       FilledButton(
-                        onPressed: state.status == LoginStatus.sending ||
-                                state.status == LoginStatus.verifying
+                        onPressed: busy
                             ? null
-                            : () => context
-                                .read<LoginBloc>()
-                                .add(const LoginSendOtpRequested()),
+                            : () => context.read<LoginBloc>().add(
+                                const LoginSendOtpRequested(),
+                              ),
                         child: state.status == LoginStatus.sending
                             ? const SizedBox(
                                 height: 18,
                                 width: 18,
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
                               )
                             : const Text('Send code / magic link'),
                       ),
@@ -151,16 +176,18 @@ class LoginScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 8),
                       OutlinedButton(
-                        onPressed: state.status == LoginStatus.verifying
+                        onPressed: busy
                             ? null
-                            : () => context
-                                .read<LoginBloc>()
-                                .add(const LoginVerifyOtpRequested()),
+                            : () => context.read<LoginBloc>().add(
+                                const LoginVerifyOtpRequested(),
+                              ),
                         child: state.status == LoginStatus.verifying
                             ? const SizedBox(
                                 height: 18,
                                 width: 18,
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
                               )
                             : const Text('Verify code'),
                       ),
