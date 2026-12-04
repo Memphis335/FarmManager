@@ -165,3 +165,35 @@ flutter run -d chrome --web-port=8080 --dart-define-from-file=env/dart_defines.j
 ```
 
 Leave either client ID empty and the Google button stays off. iOS needs both. Android and web need the Web client ID.
+
+## Deploying web to Coolify
+
+Production site: [https://farmmanager.lourensmarx.co.za](https://farmmanager.lourensmarx.co.za).
+
+In Coolify, create a Dockerfile build-pack application from this repository. The image listens on port **80**. Set the public domain to `farmmanager.lourensmarx.co.za` and the health check path to `/healthz` (plain `200`).
+
+The build stage starts `FROM ghcr.io/cirruslabs/flutter:stable`, then installs Flutter **3.50.1** (Dart 3.14). The GHCR `:stable` tag is still Flutter 3.44 / Dart 3.12, which does not satisfy `sdk: ^3.13.5` in `pubspec.yaml`.
+
+Build args are compiled into the Flutter web bundle (`--dart-define`). Names match `String.fromEnvironment` in `lib/` and `env/dart_defines.example.json`. A new image build is required after any change. The build fails if `SUPABASE_URL` or `SUPABASE_ANON_KEY` is empty. `TASK_PROOFS_BUCKET` defaults to `task-proofs`.
+
+Set `APP_URL` and `INVITE_BASE_URL` to `https://farmmanager.lourensmarx.co.za`. Allow that origin (and `/login`, `/invite`) in Supabase Auth redirect URLs, and add it as an authorized JavaScript origin on the Google Web client.
+
+| Build arg | Required |
+|---|---|
+| `SUPABASE_URL` | yes |
+| `SUPABASE_ANON_KEY` | yes |
+| `INVITE_BASE_URL` | no (use the production origin) |
+| `APP_URL` | no (use the production origin) |
+| `TASK_PROOFS_BUCKET` | no (default `task-proofs`) |
+| `GOOGLE_WEB_CLIENT_ID` | no (Google button stays hidden when empty) |
+| `GOOGLE_IOS_CLIENT_ID` | no (not used by the web build) |
+| `FIREBASE_PROJECT_ID` | no |
+| `FIREBASE_API_KEY` | no |
+| `FIREBASE_MESSAGING_SENDER_ID` | no |
+| `FIREBASE_APP_ID` | no |
+| `FIREBASE_ANDROID_APP_ID` | no |
+| `FIREBASE_IOS_APP_ID` | no |
+| `FIREBASE_WEB_APP_ID` | no |
+| `FIREBASE_VAPID_KEY` | no |
+
+Leave the Firebase args empty to ship without push. Do not put the Google web client secret in these args.
