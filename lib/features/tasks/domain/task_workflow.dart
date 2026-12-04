@@ -14,9 +14,17 @@ class TaskWorkflow {
     DateTime? now,
   }) {
     final clock = now ?? DateTime.now();
+    final rejectedIds = {
+      for (final t in tasks)
+        for (final a in t.assignments)
+          if (a.employeeId == assigneeId &&
+              a.status == AssignmentStatus.rejected)
+            t.id,
+    };
     final completedIds = {
       for (final c in completions)
-        if (c.completedBy == assigneeId) c.taskId,
+        if (c.completedBy == assigneeId && !rejectedIds.contains(c.taskId))
+          c.taskId,
       for (final t in tasks)
         for (final a in t.assignments)
           if (a.employeeId == assigneeId &&
@@ -54,4 +62,31 @@ class TaskWorkflow {
       TaskWorkflowTab.completed: completed,
     };
   }
+}
+
+/// Short status line for the signed-in assignee. Null when there is nothing
+/// extra to explain.
+String? assignmentStatusCaption({
+  required TaskModel task,
+  required String assigneeId,
+}) {
+  for (final assignment in task.assignments) {
+    if (assignment.employeeId != assigneeId) continue;
+    switch (assignment.status) {
+      case AssignmentStatus.rejected:
+        final reason = assignment.rejectionReason?.trim();
+        if (reason == null || reason.isEmpty) {
+          return 'Rejected — resubmit your proof';
+        }
+        return 'Rejected — $reason';
+      case AssignmentStatus.submitted:
+        return 'Waiting for review';
+      case AssignmentStatus.completed:
+      case AssignmentStatus.pending:
+      case AssignmentStatus.inProgress:
+      case AssignmentStatus.cancelled:
+        return null;
+    }
+  }
+  return null;
 }

@@ -51,14 +51,19 @@ class _OfflineBannerWidgetState extends State<OfflineBannerWidget> {
     }
 
     final colorScheme = Theme.of(context).colorScheme;
-    final background = _online ? colorScheme.tertiaryContainer : colorScheme.errorContainer;
-    final foreground = _online ? colorScheme.onTertiaryContainer : colorScheme.onErrorContainer;
+    final background = _online
+        ? colorScheme.tertiaryContainer
+        : colorScheme.errorContainer;
+    final foreground = _online
+        ? colorScheme.onTertiaryContainer
+        : colorScheme.onErrorContainer;
 
+    final waiting = _pending + _failed;
     final message = !_online
-        ? 'Offline — $_pending proof(s) queued for sync'
+        ? 'Offline — $waiting proof(s) will sync when you are back online'
         : _failed > 0
-            ? 'Sync issues: $_failed failed, $_pending pending'
-            : 'Syncing $_pending queued proof(s)...';
+        ? 'Sync issues: $_failed failed, $_pending pending'
+        : 'Syncing $_pending queued proof(s)...';
 
     return Material(
       color: background,
@@ -69,7 +74,9 @@ class _OfflineBannerWidgetState extends State<OfflineBannerWidget> {
           child: Row(
             children: [
               Icon(
-                _online ? Icons.cloud_upload_outlined : Icons.cloud_off_outlined,
+                _online
+                    ? Icons.cloud_upload_outlined
+                    : Icons.cloud_off_outlined,
                 color: foreground,
                 size: 18,
               ),
@@ -77,10 +84,13 @@ class _OfflineBannerWidgetState extends State<OfflineBannerWidget> {
               Expanded(
                 child: Text(
                   message,
-                  style: TextStyle(color: foreground, fontWeight: FontWeight.w500),
+                  style: TextStyle(
+                    color: foreground,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
-              if (_online && _pending > 0)
+              if (_online && (_pending > 0 || _failed > 0))
                 TextButton(
                   onPressed: () => widget.syncService.syncPendingCompletions(),
                   child: const Text('Retry now'),

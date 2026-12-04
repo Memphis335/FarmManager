@@ -32,6 +32,8 @@ class LocalTaskCompletion {
 
   String? remoteId;
   late String taskRemoteId;
+  String? businessId;
+  String? notes;
   late String completedBy;
   late DateTime completedAt;
   String? photoUrl;

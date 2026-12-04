@@ -38,6 +38,8 @@ class QueuedCompletion {
     required this.taskRemoteId,
     required this.completedBy,
     required this.completedAt,
+    this.businessId,
+    this.notes,
     this.photoUrl,
     this.signatureUrl,
     this.localPhotoPath,
@@ -54,6 +56,8 @@ class QueuedCompletion {
   final String taskRemoteId;
   final String completedBy;
   final DateTime completedAt;
+  String? businessId;
+  String? notes;
   String? photoUrl;
   String? signatureUrl;
   String? localPhotoPath;

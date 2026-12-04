@@ -9,11 +9,13 @@ class TaskListCard extends StatelessWidget {
     required this.task,
     required this.onTap,
     this.selected = false,
+    this.statusLabel,
   });
 
   final TaskModel task;
   final VoidCallback onTap;
   final bool selected;
+  final String? statusLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -26,8 +28,8 @@ class TaskListCard extends StatelessWidget {
     final assigneeLabel = names.isNotEmpty
         ? names.join(', ')
         : (task.assigneeIds.isEmpty
-            ? 'Unassigned'
-            : '${task.assigneeIds.length} assigned');
+              ? 'Unassigned'
+              : '${task.assigneeIds.length} assigned');
     final subtitle = [
       assigneeLabel,
       if (due != null) 'Due ${due.month}/${due.day}',
@@ -66,6 +68,18 @@ class TaskListCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(color: WebPalette.muted),
                       ),
+                      if (statusLabel != null) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          statusLabel!,
+                          style: TextStyle(
+                            color: statusLabel!.startsWith('Rejected')
+                                ? WebPalette.danger
+                                : WebPalette.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                       if (task.assignments.isNotEmpty) ...[
                         const SizedBox(height: 8),
                         Wrap(
@@ -79,9 +93,7 @@ class TaskListCard extends StatelessWidget {
                                     : null,
                                 child: a.employeeAvatarUrl == null
                                     ? Text(
-                                        (a.employeeName ?? '?')
-                                            .characters
-                                            .first
+                                        (a.employeeName ?? '?').characters.first
                                             .toUpperCase(),
                                         style: const TextStyle(fontSize: 10),
                                       )

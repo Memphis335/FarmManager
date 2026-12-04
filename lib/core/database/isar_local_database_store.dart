@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:isar/isar.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -12,12 +14,32 @@ class IsarLocalDatabaseStore implements LocalDatabaseStore {
 
   static Future<IsarLocalDatabaseStore> open() async {
     final dir = await getApplicationDocumentsDirectory();
-    final isar = await Isar.open(
+    try {
+      return IsarLocalDatabaseStore(await _openAt(dir.path));
+    } on IsarError {
+      // Proof queue gained businessId and notes. Drop the previous cache.
+      await _deleteStoreFiles(dir.path);
+      return IsarLocalDatabaseStore(await _openAt(dir.path));
+    }
+  }
+
+  static Future<Isar> _openAt(String directory) {
+    return Isar.open(
       [LocalTaskSchema, LocalTaskCompletionSchema],
-      directory: dir.path,
+      directory: directory,
       name: 'farm_manager',
     );
-    return IsarLocalDatabaseStore(isar);
+  }
+
+  static Future<void> _deleteStoreFiles(String directory) async {
+    final folder = Directory(directory);
+    if (!await folder.exists()) return;
+    await for (final entity in folder.list()) {
+      if (entity is File &&
+          entity.uri.pathSegments.last.startsWith('farm_manager.isar')) {
+        await entity.delete();
+      }
+    }
   }
 
   @override
@@ -36,8 +58,10 @@ class IsarLocalDatabaseStore implements LocalDatabaseStore {
 
   @override
   Future<List<CachedTask>> tasksForBusiness(String businessId) async {
-    final rows =
-        await _isar.localTasks.filter().businessIdEqualTo(businessId).findAll();
+    final rows = await _isar.localTasks
+        .filter()
+        .businessIdEqualTo(businessId)
+        .findAll();
     return rows.map(_fromIsarTask).toList();
   }
 
@@ -104,6 +128,8 @@ class IsarLocalDatabaseStore implements LocalDatabaseStore {
       ..localId = completion.localId
       ..remoteId = completion.remoteId
       ..taskRemoteId = completion.taskRemoteId
+      ..businessId = completion.businessId
+      ..notes = completion.notes
       ..completedBy = completion.completedBy
       ..completedAt = completion.completedAt
       ..photoUrl = completion.photoUrl
@@ -120,6 +146,8 @@ class IsarLocalDatabaseStore implements LocalDatabaseStore {
       localId: completion.localId,
       remoteId: completion.remoteId,
       taskRemoteId: completion.taskRemoteId,
+      businessId: completion.businessId,
+      notes: completion.notes,
       completedBy: completion.completedBy,
       completedAt: completion.completedAt,
       photoUrl: completion.photoUrl,

@@ -23,43 +23,46 @@ void main() {
     );
   }
 
-  test('employee sees only their assigned tasks among a multi-assignee set', () {
-    final shared = task(
-      id: 'clean-storage',
-      assignees: const ['sam', 'jordan'],
-      assignments: const [
-        TaskAssignmentModel(
-          id: 'a1',
-          taskId: 'clean-storage',
-          employeeId: 'sam',
-        ),
-        TaskAssignmentModel(
-          id: 'a2',
-          taskId: 'clean-storage',
-          employeeId: 'jordan',
-        ),
-      ],
-    );
-    final other = task(id: 'other', assignees: const ['jordan']);
+  test(
+    'employee sees only their assigned tasks among a multi-assignee set',
+    () {
+      final shared = task(
+        id: 'clean-storage',
+        assignees: const ['sam', 'jordan'],
+        assignments: const [
+          TaskAssignmentModel(
+            id: 'a1',
+            taskId: 'clean-storage',
+            employeeId: 'sam',
+          ),
+          TaskAssignmentModel(
+            id: 'a2',
+            taskId: 'clean-storage',
+            employeeId: 'jordan',
+          ),
+        ],
+      );
+      final other = task(id: 'other', assignees: const ['jordan']);
 
-    final sam = workflow.groupForAssignee(
-      tasks: [shared, other],
-      completions: const [],
-      assigneeId: 'sam',
-    );
-    expect(sam[TaskWorkflowTab.todo]!.map((t) => t.id), ['clean-storage']);
-    expect(sam[TaskWorkflowTab.completed], isEmpty);
+      final sam = workflow.groupForAssignee(
+        tasks: [shared, other],
+        completions: const [],
+        assigneeId: 'sam',
+      );
+      expect(sam[TaskWorkflowTab.todo]!.map((t) => t.id), ['clean-storage']);
+      expect(sam[TaskWorkflowTab.completed], isEmpty);
 
-    final jordan = workflow.groupForAssignee(
-      tasks: [shared, other],
-      completions: const [],
-      assigneeId: 'jordan',
-    );
-    expect(jordan[TaskWorkflowTab.todo]!.map((t) => t.id).toSet(), {
-      'clean-storage',
-      'other',
-    });
-  });
+      final jordan = workflow.groupForAssignee(
+        tasks: [shared, other],
+        completions: const [],
+        assigneeId: 'jordan',
+      );
+      expect(jordan[TaskWorkflowTab.todo]!.map((t) => t.id).toSet(), {
+        'clean-storage',
+        'other',
+      });
+    },
+  );
 
   test('one employee completion does not complete another assignment', () {
     final shared = task(
@@ -99,5 +102,59 @@ void main() {
 
     expect(sam[TaskWorkflowTab.completed]!.single.id, 'clean-storage');
     expect(jordan[TaskWorkflowTab.todo]!.single.id, 'clean-storage');
+  });
+
+  test('a rejected assignment stays open so the employee can resubmit', () {
+    final shared = task(
+      id: 'clean-storage',
+      assignees: const ['sam'],
+      assignments: const [
+        TaskAssignmentModel(
+          id: 'a1',
+          taskId: 'clean-storage',
+          employeeId: 'sam',
+          status: AssignmentStatus.rejected,
+          rejectionReason: 'Photo is too dark',
+        ),
+      ],
+    );
+    final completion = TaskCompletionModel(
+      id: 'c1',
+      taskId: 'clean-storage',
+      completedBy: 'sam',
+      completedAt: DateTime.utc(2026, 1, 1),
+    );
+
+    final grouped = workflow.groupForAssignee(
+      tasks: [shared],
+      completions: [completion],
+      assigneeId: 'sam',
+    );
+
+    expect(grouped[TaskWorkflowTab.completed], isEmpty);
+    expect(grouped[TaskWorkflowTab.todo]!.single.id, 'clean-storage');
+    expect(
+      assignmentStatusCaption(task: shared, assigneeId: 'sam'),
+      'Rejected — Photo is too dark',
+    );
+  });
+
+  test('submitted work is labeled as waiting for review', () {
+    final waiting = task(
+      id: 'fence',
+      assignees: const ['sam'],
+      assignments: const [
+        TaskAssignmentModel(
+          id: 'a1',
+          taskId: 'fence',
+          employeeId: 'sam',
+          status: AssignmentStatus.submitted,
+        ),
+      ],
+    );
+    expect(
+      assignmentStatusCaption(task: waiting, assigneeId: 'sam'),
+      'Waiting for review',
+    );
   });
 }

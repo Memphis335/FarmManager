@@ -52,26 +52,35 @@ npx supabase start
 npx supabase status
 ```
 
-Auth redirects allow `http://localhost:8080`. The login email template (6-digit code + magic link) is `supabase/templates/magic_link.html`. The `task-proofs` storage bucket is created by `config.toml`.
+Auth redirects allow `http://localhost:8080`. The login email template (6-digit code + magic link) is `supabase/templates/magic_link.html`. The `task-proofs` storage bucket is private (`config.toml` and the storage migration both set `public = false`).
 
 After editing `config.toml`, run `npx supabase stop` then `npx supabase start`.
 
-Link and push to a remote project:
+Link and push to a remote project (applies any migrations not yet on the remote, including proof-review storage policies and `review_assignment`):
 
 ```bash
 supabase link --project-ref <your-project-ref>
 supabase db push
 ```
 
-Create the storage bucket in the Supabase dashboard (or CLI): **`task-proofs`** (public or signed URLs per your policy).
+`task-proofs` stays private. Clients store an object path and download with a signed URL. Members of the task's business can read. The assigned employee uploads under `{business_id}/{task_id}/{employee_id}/{photo|signature}/{file}`.
 
 ## Migration order
 
 1. `20251031120000_initial_schema.sql` — tables, enums, indexes, profile-on-signup trigger  
 2. `20251031120001_rls_policies.sql` — helper functions, RLS, `get_invitation_by_token`  
 3. `20251031130000_invite_and_recurrence.sql` — `accept_invitation`, `recurrence_parent_id`  
+4. `20251123180000_assignments_tenancy_audit.sql` — multi-assignee tasks, approval flag, audit, notifications, private `task-proofs` bucket  
+5. `20251204120000_proof_review_and_storage.sql` — `storage.objects` RLS, `review_assignment`, review trigger (audit + `notify_user`)  
 
 See [supabase/README.md](./supabase/README.md) for RLS overview.
+
+## Proof review
+
+- Employees submit proof on their assignment. If `tasks.requires_approval` is true, the assignment moves to `submitted`. Otherwise it moves to `completed`.
+- Owners and managers call `review_assignment(assignment_id, 'completed' | 'rejected', reason)`. The reason is optional in SQL. Rejection stores `task_assignments.rejection_reason` (column added with assignments).
+- The status trigger writes `audit_events` (`completion_approved` or `completion_rejected`) and calls `notify_user` for the employee.
+- Employees move a `rejected` assignment back to `submitted` by submitting again. The previous reason is cleared.
 
 ## Multi-tenancy model
 

@@ -13,6 +13,7 @@ class TaskCompletionModel extends Equatable {
     this.signatureUrl,
     this.gpsLat,
     this.gpsLng,
+    this.notes,
     this.syncStatus = SyncStatus.pending,
   });
 
@@ -25,6 +26,7 @@ class TaskCompletionModel extends Equatable {
   final String? signatureUrl;
   final double? gpsLat;
   final double? gpsLng;
+  final String? notes;
   final SyncStatus syncStatus;
 
   factory TaskCompletionModel.fromJson(Map<String, dynamic> json) {
@@ -38,7 +40,10 @@ class TaskCompletionModel extends Equatable {
       signatureUrl: json['signature_url'] as String?,
       gpsLat: (json['gps_lat'] as num?)?.toDouble(),
       gpsLng: (json['gps_lng'] as num?)?.toDouble(),
-      syncStatus: SyncStatus.fromJson(json['sync_status'] as String? ?? 'pending'),
+      notes: json['notes'] as String?,
+      syncStatus: SyncStatus.fromJson(
+        json['sync_status'] as String? ?? 'pending',
+      ),
     );
   }
 
@@ -53,6 +58,7 @@ class TaskCompletionModel extends Equatable {
       'signature_url': signatureUrl,
       'gps_lat': gpsLat,
       'gps_lng': gpsLng,
+      'notes': notes,
       'sync_status': syncStatus.toJson(),
     };
   }
@@ -67,6 +73,7 @@ class TaskCompletionModel extends Equatable {
     String? signatureUrl,
     double? gpsLat,
     double? gpsLng,
+    String? notes,
     SyncStatus? syncStatus,
   }) {
     return TaskCompletionModel(
@@ -79,21 +86,23 @@ class TaskCompletionModel extends Equatable {
       signatureUrl: signatureUrl ?? this.signatureUrl,
       gpsLat: gpsLat ?? this.gpsLat,
       gpsLng: gpsLng ?? this.gpsLng,
+      notes: notes ?? this.notes,
       syncStatus: syncStatus ?? this.syncStatus,
     );
   }
 
   @override
   List<Object?> get props => [
-        id,
-        taskId,
-        assignmentId,
-        completedBy,
-        completedAt,
-        photoUrl,
-        signatureUrl,
-        gpsLat,
-        gpsLng,
-        syncStatus,
-      ];
+    id,
+    taskId,
+    assignmentId,
+    completedBy,
+    completedAt,
+    photoUrl,
+    signatureUrl,
+    gpsLat,
+    gpsLng,
+    notes,
+    syncStatus,
+  ];
 }
