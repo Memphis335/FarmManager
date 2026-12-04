@@ -12,10 +12,14 @@ class SessionCubit extends Cubit<SessionState> {
   SessionCubit({
     required this.authService,
     required this.businessService,
+    this.beforeSignOut = const [],
   }) : super(const SessionState.initial());
 
   final AuthService authService;
   final BusinessService businessService;
+
+  /// Runs while the session is still valid, for example to drop a device token.
+  final List<Future<void> Function()> beforeSignOut;
 
   Future<void> refresh() async {
     if (!authService.isSignedIn) {
@@ -29,17 +33,18 @@ class SessionCubit extends Cubit<SessionState> {
       final userId = authService.currentUserId!;
       final businesses = await businessService.listBusinesses(userId);
       BusinessModel? selected = state.selectedBusiness;
-      if (selected != null &&
-          !businesses.any((b) => b.id == selected!.id)) {
+      if (selected != null && !businesses.any((b) => b.id == selected!.id)) {
         selected = null;
       }
       selected ??= businesses.isNotEmpty ? businesses.first : null;
 
-      emit(SessionState.authenticated(
-        profile: profile,
-        businesses: businesses,
-        selectedBusiness: selected,
-      ));
+      emit(
+        SessionState.authenticated(
+          profile: profile,
+          businesses: businesses,
+          selectedBusiness: selected,
+        ),
+      );
     } catch (e) {
       emit(SessionState.failure(e.toString()));
     }
@@ -51,6 +56,13 @@ class SessionCubit extends Cubit<SessionState> {
   }
 
   Future<void> signOut() async {
+    for (final hook in beforeSignOut) {
+      try {
+        await hook();
+      } catch (_) {
+        // Sign-out still proceeds if a side effect fails.
+      }
+    }
     await authService.signOut();
     emit(const SessionState.unauthenticated());
   }

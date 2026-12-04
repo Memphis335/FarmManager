@@ -8,9 +8,14 @@ import '../session/session_cubit.dart';
 import 'web/web_workspace_frame.dart';
 import 'widgets/offline_banner_widget.dart';
 import '../../features/business/presentation/widgets/business_switcher_dropdown.dart';
+import '../../features/notifications/presentation/widgets/notification_bell.dart';
 
 class AppShell extends StatelessWidget {
-  const AppShell({super.key, required this.deps, required this.navigationShell});
+  const AppShell({
+    super.key,
+    required this.deps,
+    required this.navigationShell,
+  });
 
   final AppDependencies deps;
   final StatefulNavigationShell navigationShell;
@@ -41,6 +46,7 @@ class AppShell extends StatelessWidget {
       appBar: AppBar(
         title: const BusinessSwitcherDropdown(),
         actions: [
+          const NotificationBellButton(),
           IconButton(
             tooltip: 'Settings',
             onPressed: () => context.go('/settings'),
@@ -104,9 +110,11 @@ class AppShell extends StatelessWidget {
 
   int _mobileIndex(int branch, bool isManager) {
     if (isManager) {
+      // Settings (4) and inbox (5) are opened from the app bar, not the bar tabs.
       if (branch > 3) return 0;
       return branch;
     }
-    return branch == 4 ? 1 : 0;
+    if (branch == 4) return 1;
+    return 0;
   }
 }

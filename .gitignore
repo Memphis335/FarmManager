@@ -35,6 +35,12 @@ migrate_working_dir/
 .stitch-web/
 env/dart_defines.json
 
+# Firebase project files. The app reads dart-defines and still runs without them.
+android/app/google-services.json
+ios/Runner/GoogleService-Info.plist
+macos/Runner/GoogleService-Info.plist
+lib/firebase_options.dart
+
 # Symbolication related
 app.*.symbols
 

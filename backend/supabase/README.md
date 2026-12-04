@@ -34,8 +34,9 @@ supabase db push
 3. `20251031130000_invite_and_recurrence.sql` — `accept_invitation` RPC, `tasks.recurrence_parent_id`  
 4. `20251123180000_assignments_tenancy_audit.sql` — assignments, audit, notifications, private `task-proofs` bucket  
 5. `20251204120000_proof_review_and_storage.sql` — `storage.objects` policies, `review_assignment` RPC, review status guard  
+6. `20251204130000_notifications_inbox.sql` — preferences, device tokens, reminders, realtime  
 
-`supabase db push` from `backend/` applies migrations that are not on the linked remote yet.
+`supabase db push` from `backend/` applies migrations that are not on the linked remote yet. Push, pg_cron, and the webhook are documented in [../README.md](../README.md).
 
 ## RLS overview
 
@@ -45,6 +46,8 @@ supabase db push
 - **Review:** `review_assignment` lets owners and managers move `submitted` to `completed` or `rejected`. The trigger records `audit_events` and notifies the employee.  
 - **Proof files:** `task-proofs` is private. Active members of the task's business can read objects whose path starts with `{business_id}/{task_id}/`. The assigned employee can upload `{business_id}/{task_id}/{employee_id}/{photo|signature}/{file}`.  
 - **Invites:** authenticated managers see invitation rows; pre-auth invite preview uses `get_invitation_by_token(token)` (security definer, no broad anon table access).  
-- **Profiles:** users read/update self; read teammates who share an active membership.
+- **Profiles:** users read/update self; read teammates who share an active membership.  
+- **Notifications:** users select and update only their own rows. Inserts go through `notify_user`.  
+- **Preferences and device tokens:** users read and write only their own rows. `register_device_token` upserts a token onto the signed-in user.
 
 Use the **service role** key only on trusted servers for admin flows (e.g. bulk invite cleanup), never in the Flutter client.

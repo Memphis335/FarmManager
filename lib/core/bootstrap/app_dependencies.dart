@@ -12,6 +12,8 @@ import '../../features/auth/domain/auth_service.dart';
 import '../../features/auth/domain/invite_service.dart';
 import '../../features/business/data/business_repository.dart';
 import '../../features/business/domain/business_service.dart';
+import '../../features/notifications/data/notification_repository.dart';
+import '../../features/notifications/data/push_notification_service.dart';
 import '../../features/tasks/data/task_repository.dart';
 import '../../features/tasks/domain/task_service.dart';
 
@@ -26,6 +28,8 @@ class AppDependencies {
     required this.businessService,
     required this.taskRepository,
     required this.taskService,
+    required this.notificationRepository,
+    required this.pushNotificationService,
     required this.offlineSyncService,
     required this.authRefreshNotifier,
   });
@@ -39,6 +43,8 @@ class AppDependencies {
   final BusinessService businessService;
   final TaskRepository taskRepository;
   final TaskService taskService;
+  final NotificationRepository notificationRepository;
+  final PushNotificationService pushNotificationService;
   final OfflineSyncService offlineSyncService;
   final AuthRefreshNotifier authRefreshNotifier;
 
@@ -72,6 +78,12 @@ class AppDependencies {
     final businessService = BusinessService(businessRepository);
     final taskRepository = TaskRepository(client);
     final taskService = TaskService(taskRepository: taskRepository);
+    final notificationRepository = SupabaseNotificationRepository(client);
+    final pushNotificationService = PushNotificationService(
+      repository: notificationRepository,
+      client: client,
+    );
+    await pushNotificationService.start();
     final offlineSync = OfflineSyncService(
       localStore: localStore,
       taskRepository: taskRepository,
@@ -90,6 +102,8 @@ class AppDependencies {
       businessService: businessService,
       taskRepository: taskRepository,
       taskService: taskService,
+      notificationRepository: notificationRepository,
+      pushNotificationService: pushNotificationService,
       offlineSyncService: offlineSync,
       authRefreshNotifier: authRefresh,
     );
@@ -97,13 +111,15 @@ class AppDependencies {
 
   Future<void> dispose() async {
     authRefreshNotifier.dispose();
+    await pushNotificationService.dispose();
     await offlineSyncService.dispose();
     await localDatabaseStore.dispose();
   }
 
   static Future<void> _recoverWebAuthSessionIfNeeded() async {
     final uri = Uri.base;
-    final hasAuthParams = uri.queryParameters.containsKey('code') ||
+    final hasAuthParams =
+        uri.queryParameters.containsKey('code') ||
         uri.fragment.contains('access_token') ||
         uri.queryParameters.containsKey('error');
     if (!hasAuthParams) return;

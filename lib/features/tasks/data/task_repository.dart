@@ -119,6 +119,8 @@ class TaskRepository {
             'p_title': 'New task assigned',
             'p_body': created.title,
             'p_event_key': 'task-assigned-${created.id}-$employeeId',
+            'p_type': 'task_assigned',
+            'p_payload': {'title': created.title},
           },
         );
       }

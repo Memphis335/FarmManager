@@ -5,6 +5,8 @@ import '../../../../core/presentation/app_feedback.dart';
 import '../../../../core/presentation/widgets/surface_card.dart';
 import '../../../../core/session/session_cubit.dart';
 import '../../../../core/theme/web_palette.dart';
+import '../../../notifications/data/models/notification_preferences.dart';
+import '../../../notifications/data/notification_repository.dart';
 import '../../domain/auth_service.dart';
 
 class AccountSettingsScreen extends StatefulWidget {
@@ -18,9 +20,8 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
   final _name = TextEditingController();
   final _phone = TextEditingController();
   bool _saving = false;
-  bool _reminders = true;
-  bool _teamUpdates = true;
-  bool _dailySummary = false;
+  bool _loadingPreferences = true;
+  NotificationPreferences? _preferences;
 
   @override
   void initState() {
@@ -28,6 +29,49 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
     final profile = context.read<SessionCubit>().state.profile;
     _name.text = profile?.fullName ?? '';
     _phone.text = profile?.phone ?? '';
+    final userId = profile?.id;
+    if (userId == null) {
+      _loadingPreferences = false;
+    } else {
+      _loadPreferences(userId);
+    }
+  }
+
+  NotificationPreferences _currentPreferences() {
+    final userId = context.read<SessionCubit>().state.profile?.id ?? '';
+    return _preferences ?? NotificationPreferences.defaults(userId);
+  }
+
+  Future<void> _loadPreferences(String userId) async {
+    final repository = context.read<NotificationRepository>();
+    try {
+      final preferences = await repository.fetchPreferences(userId);
+      if (!mounted) return;
+      setState(() {
+        _preferences = preferences;
+        _loadingPreferences = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _loadingPreferences = false);
+      showAppSnackBar(context, 'Could not load notification settings: $e');
+    }
+  }
+
+  Future<void> _updatePreference(NotificationPreferences next) async {
+    final previous = _preferences;
+    setState(() => _preferences = next);
+    try {
+      final saved = await context
+          .read<NotificationRepository>()
+          .savePreferences(next);
+      if (!mounted) return;
+      setState(() => _preferences = saved);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _preferences = previous);
+      showAppSnackBar(context, 'Could not save notification settings: $e');
+    }
   }
 
   @override
@@ -41,9 +85,9 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
     setState(() => _saving = true);
     try {
       await context.read<AuthService>().updateProfile(
-            name: _name.text.trim(),
-            phone: _phone.text.trim(),
-          );
+        name: _name.text.trim(),
+        phone: _phone.text.trim(),
+      );
       if (!mounted) return;
       await context.read<SessionCubit>().refresh();
       if (mounted) {
@@ -79,7 +123,9 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
                         radius: 36,
                         backgroundColor: WebPalette.navSelected,
                         child: Text(
-                          name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+                          name.isEmpty
+                              ? '?'
+                              : name.characters.first.toUpperCase(),
                           style: const TextStyle(
                             fontSize: 24,
                             color: WebPalette.primaryDeep,
@@ -155,7 +201,9 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
                       const SizedBox(height: 16),
                       TextField(
                         controller: _name,
-                        decoration: const InputDecoration(labelText: 'Full name'),
+                        decoration: const InputDecoration(
+                          labelText: 'Full name',
+                        ),
                       ),
                       const SizedBox(height: 12),
                       TextField(
@@ -172,7 +220,10 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
                     children: [
                       const Text(
                         'Preferences',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                       const Text(
                         'Manage how and when you receive notifications',
@@ -180,22 +231,46 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
                       ),
                       const SizedBox(height: 8),
                       SwitchListTile(
-                        value: _reminders,
-                        onChanged: (v) => setState(() => _reminders = v),
+                        value: _currentPreferences().taskReminders,
+                        onChanged: _loadingPreferences
+                            ? null
+                            : (value) => _updatePreference(
+                                _currentPreferences().copyWith(
+                                  taskReminders: value,
+                                ),
+                              ),
                         title: const Text('Task reminders'),
-                        subtitle: const Text('Get notified before scheduled due times'),
+                        subtitle: const Text(
+                          'Due soon and overdue alerts for your assignments',
+                        ),
                       ),
                       SwitchListTile(
-                        value: _teamUpdates,
-                        onChanged: (v) => setState(() => _teamUpdates = v),
+                        value: _currentPreferences().teamUpdates,
+                        onChanged: _loadingPreferences
+                            ? null
+                            : (value) => _updatePreference(
+                                _currentPreferences().copyWith(
+                                  teamUpdates: value,
+                                ),
+                              ),
                         title: const Text('Team updates'),
-                        subtitle: const Text('Mentions, shared comments, and project activity'),
+                        subtitle: const Text(
+                          'Assignments, approvals, and other workspace activity',
+                        ),
                       ),
                       SwitchListTile(
-                        value: _dailySummary,
-                        onChanged: (v) => setState(() => _dailySummary = v),
+                        value: _currentPreferences().dailySummary,
+                        onChanged: _loadingPreferences
+                            ? null
+                            : (value) => _updatePreference(
+                                _currentPreferences().copyWith(
+                                  dailySummary: value,
+                                ),
+                              ),
                         title: const Text('Daily summary'),
-                        subtitle: const Text('Morning digest of your upcoming tasks'),
+                        subtitle: const Text(
+                          'Morning digest. Managers see the workspace; everyone else sees their own tasks',
+                        ),
                       ),
                     ],
                   ),
@@ -208,14 +283,22 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Workspace', style: TextStyle(fontWeight: FontWeight.w600)),
-                            Text('Switch businesses from the header on smaller screens'),
+                            Text(
+                              'Workspace',
+                              style: TextStyle(fontWeight: FontWeight.w600),
+                            ),
+                            Text(
+                              'Switch businesses from the header on smaller screens',
+                            ),
                           ],
                         ),
                       ),
                       TextButton.icon(
                         onPressed: () => context.read<SessionCubit>().signOut(),
-                        icon: const Icon(Icons.logout, color: WebPalette.danger),
+                        icon: const Icon(
+                          Icons.logout,
+                          color: WebPalette.danger,
+                        ),
                         label: const Text(
                           'Sign out',
                           style: TextStyle(color: WebPalette.danger),

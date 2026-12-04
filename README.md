@@ -70,7 +70,15 @@ Seeded workspace **North Pasture Farm** (applied by `supabase start` / `supabase
 
 Schema-only Postgres without Auth is still `cd backend; docker compose up -d`. Use the Supabase stack above when you need login.
 
-Deep links: configure `/invite?token=...` on your domain or custom scheme to match `go_router` (`AppRouter.invitePath`).
+Deep links: configure `/invite?token=...` on your domain or custom scheme to match `go_router` (`AppRouter.invitePath`). Task links from a notification use `/tasks/<task id>`.
+
+## Notifications
+
+The inbox is at `/inbox` (bell on the app bar, Inbox in the desktop nav). It reads `notifications` for the signed-in user and subscribes to Supabase realtime. Tapping a row marks it read and opens the task when `task_id` is set. Mark all read stamps every unread row.
+
+Account settings persist **Task reminders**, **Team updates**, and **Daily summary** in `notification_preferences`. `notify_user` skips a row when that category is off. Reminders default on, team updates default on, daily summary defaults off.
+
+Push is optional. With the Firebase dart-defines unset, the app does not call `Firebase.initializeApp` and everything else still runs. See [backend/README.md](./backend/README.md) for the Edge Function, webhook, and reminder schedule.
 
 ## Local database
 
