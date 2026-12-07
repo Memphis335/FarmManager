@@ -36,6 +36,7 @@ supabase db push
 5. `20251204120000_proof_review_and_storage.sql` — `storage.objects` policies, `review_assignment` RPC, review status guard  
 6. `20251204130000_notifications_inbox.sql` — preferences, device tokens, reminders, realtime  
 7. `20251204160000_google_profile_metadata.sql` — Google name and photo on the profile-on-signup trigger  
+8. `20251207120000_invite_role_and_delivery.sql` — `accept_invitation` keeps the invited role; `get_invitation_for_delivery` for send-invite  
 
 `supabase db push` from `backend/` applies migrations that are not on the linked remote yet. Push, pg_cron, and the webhook are documented in [../README.md](../README.md).
 
@@ -46,7 +47,7 @@ supabase db push
 - **Employees:** read tenant data; insert task completions when assigned (or managers for any member). They can move their own assignment to `submitted`, or to `completed` when the task does not require approval. They cannot approve or reject.  
 - **Review:** `review_assignment` lets owners and managers move `submitted` to `completed` or `rejected`. The trigger records `audit_events` and notifies the employee.  
 - **Proof files:** `task-proofs` is private. Active members of the task's business can read objects whose path starts with `{business_id}/{task_id}/`. The assigned employee can upload `{business_id}/{task_id}/{employee_id}/{photo|signature}/{file}`.  
-- **Invites:** authenticated managers see invitation rows; pre-auth invite preview uses `get_invitation_by_token(token)` (security definer, no broad anon table access).  
+- **Invites:** managers and owners insert invitation rows. Any active member can select them, so send-invite uses `get_invitation_for_delivery` (active manager or owner only). Pre-auth preview uses `get_invitation_by_token(token)`. `accept_invitation` stores `invitations.role` on the membership. Email delivery is the `send-invite` Edge Function; see [../README.md](../README.md).  
 - **Profiles:** users read/update self; read teammates who share an active membership.  
 - **Notifications:** users select and update only their own rows. Inserts go through `notify_user`.  
 - **Preferences and device tokens:** users read and write only their own rows. `register_device_token` upserts a token onto the signed-in user.

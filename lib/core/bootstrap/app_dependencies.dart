@@ -75,7 +75,6 @@ class AppDependencies {
     final authService = AuthService(authRepository);
     final inviteService = InviteService(
       inviteRepository: inviteRepository,
-      authRepository: authRepository,
       authService: authService,
     );
     final businessService = BusinessService(businessRepository);

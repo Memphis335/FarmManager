@@ -74,6 +74,7 @@ supabase db push
 5. `20251204120000_proof_review_and_storage.sql` — `storage.objects` RLS, `review_assignment`, review trigger (audit + `notify_user`)  
 6. `20251204130000_notifications_inbox.sql` — inbox columns, preferences, device tokens, reminders, push trigger  
 7. `20251204160000_google_profile_metadata.sql` — profile name and photo from Google metadata (`name` / `picture` as well as `full_name` / `avatar_url`)  
+8. `20251207120000_invite_role_and_delivery.sql` — `accept_invitation` keeps `invitations.role`; `get_invitation_for_delivery` for the send-invite function  
 
 See [supabase/README.md](./supabase/README.md) for RLS overview.
 
@@ -175,9 +176,65 @@ On launch the app requests notification permission, upserts the FCM token throug
 - Tenant boundary: `is_active_member(business_id)`  
 - Managers/owners: invitations, tasks, memberships  
 - Employees: read tenant data; complete assigned tasks with proof payloads  
-- Invites: pre-auth preview via `get_invitation_by_token(token)`; accept via `accept_invitation(token)` after sign-in  
+- Invites: email only. Preview via `get_invitation_by_token(token)`; accept via `accept_invitation(token)` after sign-in. The membership role is the role stored on the invitation. See [Employee invites](#employee-invites).  
 
 Never ship the **service role** key in the Flutter app.
+
+## Employee invites
+
+Managers enter an email address. The app inserts an `invitations` row (RLS allows that only for a manager or owner) and always shows a copyable `/invite?token=...` link. Phone numbers are not accepted.
+
+The email is sent by the Edge Function `supabase/functions/send-invite`, not by the manager's Supabase client. `signInWithOtp` on that client would run inside the manager's session and, with PKCE, would bind the magic link to the manager's device. The function:
+
+1. Checks the bearer token with `GET /auth/v1/user`.
+2. Calls `get_invitation_for_delivery(invitation_id)` with the same JWT. That function returns the row only when `auth.uid()` is an active manager or owner of the invitation's business. Table SELECT policy is wider (any member), so the function does not rely on it.
+3. Builds `redirect_to` from `APP_URL`, or from `INVITE_BASE_URL` when `APP_URL` is empty: `{origin}/invite?token=...`.
+4. Calls Auth with the service role key only after that check. A new address uses `POST /auth/v1/invite` (`inviteUserByEmail`). An address that already exists uses `POST /auth/v1/otp` with `create_user: false` (the same request as `signInWithOtp`). `generateLink` is not used because it does not send mail.
+
+Neither Auth call includes a PKCE code challenge, so the manager's session stays as it is. If the function or the mailer fails, the invitation row is already saved and the app still shows the link with the error.
+
+Set the Flutter `APP_URL` or `INVITE_BASE_URL` dart-define to the same origin the function uses, so the copied link and the emailed link match. Add that origin, including `/invite`, to the Auth redirect allow list. SMTP has to be configured or the message never leaves Auth (local `supabase start` catches it in Mailpit).
+
+The SQL test rolls back its fixtures. The Edge Function helpers have a Node test:
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/accept_invitation_role_test.sql
+node --experimental-strip-types --test supabase/tests/send_invite_logic.test.ts
+```
+
+### Hosted
+
+From `backend/`:
+
+```bash
+supabase secrets set APP_URL=https://app.example.com
+supabase functions deploy send-invite
+```
+
+Do not pass `--no-verify-jwt`. `config.toml` sets `verify_jwt = true` for this function. `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` are injected. Apply the migration with `supabase db push` before inviting.
+
+### Self-hosted
+
+The stock functions service mounts a volume at `/home/deno/functions` and routes `send-invite` to that subdirectory. Copy both files:
+
+```text
+backend/supabase/functions/send-invite/index.ts
+backend/supabase/functions/send-invite/logic.ts
+```
+
+to `volumes/functions/send-invite/` (the host path behind that mount). Restart the functions service after the copy.
+
+Add these to the functions service environment. The stock `volumes/functions/main/index.ts` forwards the container environment into the worker:
+
+```text
+APP_URL=https://app.example.com
+```
+
+`INVITE_BASE_URL` is only read when `APP_URL` is empty. `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` are already on that service. `SUPABASE_URL` must be the in-network API origin the function can reach (the stock compose file uses `http://kong:8000`), not the public URL and not a URL that already ends in `/auth/v1`.
+
+Self-hosted stacks often set one `VERIFY_JWT` flag for every function. `send-push` is a webhook and is deployed with verification off; `send-invite` still rejects a missing or invalid user token itself by calling `/auth/v1/user` before it reads the invitation. Leave gateway verification on when the stack can do that per function.
+
+Apply `20251207120000_invite_role_and_delivery.sql` with the rest of the migrations. Put `{APP_URL}/invite` on the Auth additional redirect URLs, and configure SMTP.
 
 ## Google sign-in
 

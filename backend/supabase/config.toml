@@ -457,3 +457,9 @@ enabled = true
 # x-webhook-secret against the PUSH_WEBHOOK_SECRET secret instead.
 [functions.send-push]
 verify_jwt = false
+
+# Manager invite email. Requires the caller JWT. The function also checks that
+# JWT with Auth and get_invitation_for_delivery. Do not deploy with
+# --no-verify-jwt. Set APP_URL or INVITE_BASE_URL in the function environment.
+[functions.send-invite]
+verify_jwt = true
