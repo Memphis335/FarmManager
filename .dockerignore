@@ -1,0 +1,11 @@
+android/
+ios/
+macos/
+linux/
+windows/
+backend/
+test/
+build/
+.dart_tool/
+env/dart_defines.json
+.git
