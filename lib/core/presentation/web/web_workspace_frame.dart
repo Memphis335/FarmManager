@@ -86,12 +86,11 @@ class WebWorkspaceFrame extends StatelessWidget {
                           size: 22,
                         ),
                         const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            workspaceName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                        const Expanded(
+                          child: BusinessSwitcherDropdown(
+                            key: Key('rail-business-switcher'),
+                            expanded: true,
+                            style: TextStyle(
                               fontWeight: FontWeight.w600,
                               color: WebPalette.ink,
                             ),
@@ -159,7 +158,7 @@ class WebWorkspaceFrame extends StatelessWidget {
                     children: [
                       const SizedBox(
                         width: 220,
-                        child: BusinessSwitcherDropdown(),
+                        child: BusinessSwitcherDropdown(expanded: true),
                       ),
                       const SizedBox(width: 16),
                       const Expanded(

@@ -5,7 +5,17 @@ import '../../../../core/session/session_cubit.dart';
 import '../../data/models/business_model.dart';
 
 class BusinessSwitcherDropdown extends StatelessWidget {
-  const BusinessSwitcherDropdown({super.key});
+  const BusinessSwitcherDropdown({
+    super.key,
+    this.expanded = false,
+    this.style,
+  });
+
+  /// Fills the available width so long business names ellipsize instead of
+  /// overflowing a rail, header slot, or settings card.
+  final bool expanded;
+
+  final TextStyle? style;
 
   @override
   Widget build(BuildContext context) {
@@ -14,12 +24,14 @@ class BusinessSwitcherDropdown extends StatelessWidget {
         final businesses = state.businesses;
         final selected = state.selectedBusiness;
         if (businesses.isEmpty) {
-          return const Text('No workspace');
+          return Text('No workspace', style: style);
         }
 
         return DropdownButtonHideUnderline(
           child: DropdownButton<BusinessModel>(
             value: selected ?? businesses.first,
+            isExpanded: expanded,
+            style: style,
             borderRadius: BorderRadius.circular(12),
             items: [
               for (final b in businesses)
@@ -28,6 +40,7 @@ class BusinessSwitcherDropdown extends StatelessWidget {
                   child: Text(
                     b.name,
                     overflow: TextOverflow.ellipsis,
+                    style: style,
                   ),
                 ),
             ],
