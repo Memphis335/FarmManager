@@ -12,7 +12,6 @@ enum LoginStatus {
 
 class LoginState extends Equatable {
   const LoginState({
-    this.method = LoginMethod.email,
     this.contact = '',
     this.otp = '',
     this.status = LoginStatus.idle,
@@ -20,7 +19,6 @@ class LoginState extends Equatable {
     this.error,
   });
 
-  final LoginMethod method;
   final String contact;
   final String otp;
   final LoginStatus status;
@@ -28,7 +26,6 @@ class LoginState extends Equatable {
   final String? error;
 
   LoginState copyWith({
-    LoginMethod? method,
     String? contact,
     String? otp,
     LoginStatus? status,
@@ -36,7 +33,6 @@ class LoginState extends Equatable {
     String? error,
   }) {
     return LoginState(
-      method: method ?? this.method,
       contact: contact ?? this.contact,
       otp: otp ?? this.otp,
       status: status ?? this.status,
@@ -46,5 +42,5 @@ class LoginState extends Equatable {
   }
 
   @override
-  List<Object?> get props => [method, contact, otp, status, message, error];
+  List<Object?> get props => [contact, otp, status, message, error];
 }
