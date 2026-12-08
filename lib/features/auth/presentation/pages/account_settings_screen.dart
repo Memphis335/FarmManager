@@ -5,6 +5,7 @@ import '../../../../core/presentation/app_feedback.dart';
 import '../../../../core/presentation/widgets/surface_card.dart';
 import '../../../../core/session/session_cubit.dart';
 import '../../../../core/theme/web_palette.dart';
+import '../../../business/presentation/widgets/business_switcher_dropdown.dart';
 import '../../../notifications/data/models/notification_preferences.dart';
 import '../../../notifications/data/notification_repository.dart';
 import '../../domain/auth_service.dart';
@@ -277,32 +278,46 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
                 ),
                 const SizedBox(height: 16),
                 _Card(
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Workspace',
-                              style: TextStyle(fontWeight: FontWeight.w600),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Workspace',
+                                  style: TextStyle(fontWeight: FontWeight.w600),
+                                ),
+                                SizedBox(height: 4),
+                                Text(
+                                  'Choose the business you are working in',
+                                  style: TextStyle(color: WebPalette.muted),
+                                ),
+                              ],
                             ),
-                            Text(
-                              'Switch businesses from the header on smaller screens',
+                          ),
+                          TextButton.icon(
+                            onPressed: () =>
+                                context.read<SessionCubit>().signOut(),
+                            icon: const Icon(
+                              Icons.logout,
+                              color: WebPalette.danger,
                             ),
-                          ],
-                        ),
+                            label: const Text(
+                              'Sign out',
+                              style: TextStyle(color: WebPalette.danger),
+                            ),
+                          ),
+                        ],
                       ),
-                      TextButton.icon(
-                        onPressed: () => context.read<SessionCubit>().signOut(),
-                        icon: const Icon(
-                          Icons.logout,
-                          color: WebPalette.danger,
-                        ),
-                        label: const Text(
-                          'Sign out',
-                          style: TextStyle(color: WebPalette.danger),
-                        ),
+                      const SizedBox(height: 12),
+                      const BusinessSwitcherDropdown(
+                        key: Key('settings-business-switcher'),
+                        expanded: true,
                       ),
                     ],
                   ),
