@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/router/post_login_redirect.dart';
 import '../../../../core/session/session_cubit.dart';
 import '../../domain/invite_service.dart';
+import '../../domain/pending_invite_store.dart';
 import '../bloc/invite_onboarding_bloc.dart';
 
 /// Invite deep-link onboarding (polished minimal flow).
@@ -13,10 +14,12 @@ class InviteOnboardingScreen extends StatefulWidget {
     super.key,
     required this.token,
     required this.inviteService,
+    this.pendingInvites,
   });
 
   final String token;
   final InviteService inviteService;
+  final PendingInviteStore? pendingInvites;
 
   @override
   State<InviteOnboardingScreen> createState() => _InviteOnboardingScreenState();
@@ -35,8 +38,10 @@ class _InviteOnboardingScreenState extends State<InviteOnboardingScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return BlocProvider(
-      create: (_) => InviteOnboardingBloc(widget.inviteService)
-        ..add(InviteOnboardingStarted(widget.token)),
+      create: (_) => InviteOnboardingBloc(
+        widget.inviteService,
+        pendingInvites: widget.pendingInvites,
+      )..add(InviteOnboardingStarted(widget.token)),
       child: Scaffold(
         appBar: AppBar(title: const Text('Join workspace')),
         body: BlocConsumer<InviteOnboardingBloc, InviteOnboardingState>(

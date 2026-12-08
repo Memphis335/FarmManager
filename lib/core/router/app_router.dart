@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -7,6 +8,7 @@ import '../presentation/app_shell.dart';
 import '../session/session_cubit.dart';
 import 'auth_refresh_notifier.dart';
 import 'post_login_redirect.dart';
+import 'session_redirect.dart';
 import '../../features/auth/presentation/bloc/login_bloc.dart';
 import '../../features/auth/presentation/pages/account_settings_screen.dart';
 import '../../features/auth/presentation/pages/invite_onboarding_page.dart';
@@ -26,35 +28,19 @@ abstract final class AppRouter {
     required AppDependencies deps,
     required AuthRefreshNotifier refreshListenable,
   }) {
+    final pendingInvites = deps.pendingInvites;
     return GoRouter(
       initialLocation: '/home',
-      refreshListenable: refreshListenable,
+      refreshListenable: Listenable.merge([refreshListenable, pendingInvites]),
       redirect: (context, state) {
-        final signedIn = deps.authService.isSignedIn;
-        final path = state.uri.path;
-
-        if (!signedIn &&
-            path != '/login' &&
-            !path.startsWith(invitePath) &&
-            path != '/onboard') {
-          return '/login';
-        }
-        if (signedIn && path == '/login') {
-          return PostLoginRedirect.location(state.uri) ?? '/home';
-        }
-        if (signedIn &&
-            path != invitePath &&
-            !path.startsWith('$invitePath/')) {
-          final session = context.read<SessionCubit>().state;
-          final ready = session.status == SessionStatus.authenticated;
-          if (ready && session.businesses.isEmpty && path != '/onboard') {
-            return '/onboard';
-          }
-          if (ready && session.businesses.isNotEmpty && path == '/onboard') {
-            return '/home';
-          }
-        }
-        return null;
+        final session = context.read<SessionCubit>().state;
+        return SessionRedirect.resolve(
+          signedIn: deps.authService.isSignedIn,
+          uri: state.uri,
+          sessionStatus: session.status,
+          hasBusinesses: session.businesses.isNotEmpty,
+          pendingInviteToken: pendingInvites.token,
+        );
       },
       routes: [
         GoRoute(
@@ -65,8 +51,9 @@ abstract final class AppRouter {
             return BlocProvider(
               create: (_) => LoginBloc(
                 deps.authService,
-                redirectAfterAuth:
-                    next == null ? null : AuthRedirect.withPath(next),
+                redirectAfterAuth: next == null
+                    ? null
+                    : AuthRedirect.withPath(next),
               ),
               child: const LoginScreen(),
             );
@@ -85,6 +72,7 @@ abstract final class AppRouter {
             return InviteOnboardingScreen(
               token: token,
               inviteService: deps.inviteService,
+              pendingInvites: pendingInvites,
             );
           },
         ),

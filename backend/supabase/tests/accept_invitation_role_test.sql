@@ -189,5 +189,58 @@ BEGIN
       RAISE;
     END IF;
   END;
+
+  INSERT INTO auth.users (id, email)
+  VALUES
+    ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa18', 'Cross@Farm.test'),
+    ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa19', 'old@farm.test');
+
+  PERFORM set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa18', true);
+  PERFORM pg_temp.assert_eq(
+    'pending invite matches email ignoring case',
+    public.get_pending_invitation_for_current_user(),
+    'token-cross'
+  );
+
+  INSERT INTO public.invitations (
+    business_id, contact_info, role, token, status, expires_at, created_at
+  ) VALUES (
+    v_business,
+    'cross@farm.test',
+    'employee',
+    'token-cross-newer',
+    'pending',
+    now() + interval '7 days',
+    now() + interval '1 minute'
+  );
+  PERFORM pg_temp.assert_eq(
+    'newest pending invite wins',
+    public.get_pending_invitation_for_current_user(),
+    'token-cross-newer'
+  );
+
+  PERFORM set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa19', true);
+  PERFORM pg_temp.assert_eq(
+    'expired invite is not pending',
+    COALESCE(public.get_pending_invitation_for_current_user(), ''),
+    ''
+  );
+
+  PERFORM set_config('request.jwt.claim.sub', v_employee_invitee::text, true);
+  PERFORM pg_temp.assert_eq(
+    'accepted invite is not pending',
+    COALESCE(public.get_pending_invitation_for_current_user(), ''),
+    ''
+  );
+
+  PERFORM set_config('request.jwt.claim.sub', '', true);
+  BEGIN
+    PERFORM public.get_pending_invitation_for_current_user();
+    RAISE EXCEPTION 'unauthenticated lookup should fail';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM <> 'not_authenticated' THEN
+      RAISE;
+    END IF;
+  END;
 END;
 $$;
