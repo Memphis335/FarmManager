@@ -101,7 +101,7 @@ flutter test
 
 Email OTP and magic links stay as they are. Sign-in is email and Google; there is no SMS login. The Google button is hidden until the client IDs below are set, so a build without them still signs in with email.
 
-Android and iOS use `google_sign_in` and `supabase.auth.signInWithIdToken`. Web (and desktop) use `supabase.auth.signInWithOAuth` and return to `/login`, or to `/invite?token=` when the person opened an invite. A new account with no business is sent to `/onboard`. An invite is accepted on `/invite?token=` after sign-in; signing in does not skip that screen.
+Android and iOS use `google_sign_in` and `supabase.auth.signInWithIdToken`. Web (and desktop) use `supabase.auth.signInWithOAuth` and return to `/login`, or to `/invite?token=` when the person opened an invite. Web uses path URLs, so that `/invite?token=` route survives the auth redirect (`?code=` or `#access_token`). A new account with no business and no pending invitation is sent to `/onboard`. An outstanding invitation is opened on `/invite?token=` first, including when the person signs in later and `get_pending_invitation_for_current_user` finds one for their email. Signing in does not skip the accept screen.
 
 `skip_nonce_check` is on because the iOS Google SDK can put a nonce in the ID token that the app cannot read. Leave it on in the hosted dashboard as well.
 

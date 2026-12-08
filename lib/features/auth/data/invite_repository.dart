@@ -84,6 +84,17 @@ class InviteRepository {
     }
   }
 
+  /// Pending invitation token for the signed-in user's email, if one exists.
+  ///
+  /// Used when the person signs in without the email link still in the URL.
+  Future<String?> fetchPendingInvitationTokenForCurrentUser() async {
+    final result = await _db.rpc('get_pending_invitation_for_current_user');
+    if (result is! String) return null;
+    final token = result.trim();
+    if (token.isEmpty) return null;
+    return token;
+  }
+
   Future<String> acceptInvitation(String token) async {
     final membershipId = await _db.rpc(
       'accept_invitation',

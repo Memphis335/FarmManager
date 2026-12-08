@@ -11,6 +11,7 @@ import '../../features/auth/data/google_identity.dart';
 import '../../features/auth/data/invite_repository.dart';
 import '../../features/auth/domain/auth_service.dart';
 import '../../features/auth/domain/invite_service.dart';
+import '../../features/auth/domain/pending_invite_store.dart';
 import '../../features/business/data/business_repository.dart';
 import '../../features/business/domain/business_service.dart';
 import '../../features/notifications/data/notification_repository.dart';
@@ -26,6 +27,7 @@ class AppDependencies {
     required this.businessRepository,
     required this.authService,
     required this.inviteService,
+    required this.pendingInvites,
     required this.businessService,
     required this.taskRepository,
     required this.taskService,
@@ -41,6 +43,7 @@ class AppDependencies {
   final BusinessRepository businessRepository;
   final AuthService authService;
   final InviteService inviteService;
+  final PendingInviteStore pendingInvites;
   final BusinessService businessService;
   final TaskRepository taskRepository;
   final TaskService taskService;
@@ -49,7 +52,9 @@ class AppDependencies {
   final OfflineSyncService offlineSyncService;
   final AuthRefreshNotifier authRefreshNotifier;
 
-  static Future<AppDependencies> create() async {
+  static Future<AppDependencies> create({
+    PendingInviteStore? pendingInvites,
+  }) async {
     AppConstants.assertConfigured();
     await Supabase.initialize(
       url: AppConstants.supabaseUrl,
@@ -77,6 +82,7 @@ class AppDependencies {
       inviteRepository: inviteRepository,
       authService: authService,
     );
+    final invites = pendingInvites ?? PendingInviteStore();
     final businessService = BusinessService(businessRepository);
     final taskRepository = TaskRepository(client);
     final taskService = TaskService(taskRepository: taskRepository);
@@ -101,6 +107,7 @@ class AppDependencies {
       businessRepository: businessRepository,
       authService: authService,
       inviteService: inviteService,
+      pendingInvites: invites,
       businessService: businessService,
       taskRepository: taskRepository,
       taskService: taskService,

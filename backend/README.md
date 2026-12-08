@@ -75,6 +75,7 @@ supabase db push
 6. `20251204130000_notifications_inbox.sql` — inbox columns, preferences, device tokens, reminders, push trigger  
 7. `20251204160000_google_profile_metadata.sql` — profile name and photo from Google metadata (`name` / `picture` as well as `full_name` / `avatar_url`)  
 8. `20251207120000_invite_role_and_delivery.sql` — `accept_invitation` keeps `invitations.role`; `get_invitation_for_delivery` for the send-invite function  
+9. `20251208120000_pending_invitation_for_current_user.sql` — `get_pending_invitation_for_current_user` for a membership-less sign-in  
 
 See [supabase/README.md](./supabase/README.md) for RLS overview.
 
@@ -234,7 +235,7 @@ APP_URL=https://app.example.com
 
 Self-hosted stacks often set one `VERIFY_JWT` flag for every function. `send-push` is a webhook and is deployed with verification off; `send-invite` still rejects a missing or invalid user token itself by calling `/auth/v1/user` before it reads the invitation. Leave gateway verification on when the stack can do that per function.
 
-Apply `20251207120000_invite_role_and_delivery.sql` with the rest of the migrations. Put `{APP_URL}/invite` on the Auth additional redirect URLs, and configure SMTP.
+Apply `20251207120000_invite_role_and_delivery.sql` and `20251208120000_pending_invitation_for_current_user.sql` with the rest of the migrations. Put `{APP_URL}/invite` on the Auth additional redirect URLs (query strings included, so `/invite?token=` is allowed), and configure SMTP. No send-invite code change is required for that redirect. The web app reads the token from the path URL before Auth's `code` or `#access_token` is applied.
 
 ## Google sign-in
 
