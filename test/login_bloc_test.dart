@@ -7,10 +7,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('LoginState defaults to email method', () {
+  test('LoginState starts idle with an empty email', () {
     const state = LoginState();
-    expect(state.method, LoginMethod.email);
     expect(state.status, LoginStatus.idle);
+    expect(state.contact, isEmpty);
+    expect(state.otp, isEmpty);
   });
 
   test('Google button stays hidden when client IDs are unset', () {
@@ -31,7 +32,8 @@ void main() {
 
     expect(find.text('Continue with Google'), findsNothing);
     expect(find.text('Send code / magic link'), findsOneWidget);
-    expect(find.text('SMS'), findsOneWidget);
+    expect(find.text('SMS'), findsNothing);
+    expect(find.text('Work email'), findsOneWidget);
   });
 
   test('native Google sign-in emits success', () async {
@@ -131,28 +133,6 @@ void main() {
     expect(auth.verifiedEmails, [('sam@farm.test', '123456')]);
     await bloc.close();
   });
-
-  test('phone code still signs in', () async {
-    final auth = _FakeLoginAuth();
-    final bloc = LoginBloc(auth);
-
-    bloc.add(const LoginMethodChanged(LoginMethod.phone));
-    bloc.add(const LoginContactChanged('+15551212'));
-    bloc.add(const LoginSendOtpRequested());
-    await bloc.stream.firstWhere(
-      (state) => state.status == LoginStatus.otpSent,
-    );
-    expect(bloc.state.message, 'Check your phone for a code');
-    expect(auth.phones, ['+15551212']);
-
-    bloc.add(const LoginOtpChanged('654321'));
-    bloc.add(const LoginVerifyOtpRequested());
-    await bloc.stream.firstWhere(
-      (state) => state.status == LoginStatus.success,
-    );
-    expect(auth.verifiedPhones, [('+15551212', '654321')]);
-    await bloc.close();
-  });
 }
 
 class _FakeLoginAuth implements LoginAuth {
@@ -161,10 +141,8 @@ class _FakeLoginAuth implements LoginAuth {
 
   final emails = <String>[];
   final emailRedirects = <String?>[];
-  final phones = <String>[];
   final googleRedirects = <String?>[];
   final verifiedEmails = <(String, String)>[];
-  final verifiedPhones = <(String, String)>[];
 
   @override
   Future<void> requestEmailLogin({
@@ -173,11 +151,6 @@ class _FakeLoginAuth implements LoginAuth {
   }) async {
     emails.add(email);
     emailRedirects.add(redirectAfterAuth);
-  }
-
-  @override
-  Future<void> requestPhoneLogin({required String phone}) async {
-    phones.add(phone);
   }
 
   @override
@@ -196,13 +169,5 @@ class _FakeLoginAuth implements LoginAuth {
     required String otp,
   }) async {
     verifiedEmails.add((email, otp));
-  }
-
-  @override
-  Future<void> verifyPhoneLogin({
-    required String phone,
-    required String otp,
-  }) async {
-    verifiedPhones.add((phone, otp));
   }
 }

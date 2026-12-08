@@ -99,7 +99,7 @@ flutter test
 
 ## Google sign-in
 
-Email OTP and magic links stay as they are. SMS stays on the login screen. The Google button is hidden until the client IDs below are set, so a build without them still signs in with email.
+Email OTP and magic links stay as they are. Sign-in is email and Google; there is no SMS login. The Google button is hidden until the client IDs below are set, so a build without them still signs in with email.
 
 Android and iOS use `google_sign_in` and `supabase.auth.signInWithIdToken`. Web (and desktop) use `supabase.auth.signInWithOAuth` and return to `/login`, or to `/invite?token=` when the person opened an invite. A new account with no business is sent to `/onboard`. An invite is accepted on `/invite?token=` after sign-in; signing in does not skip that screen.
 

@@ -33,11 +33,6 @@ class AuthService implements LoginAuth {
   }
 
   @override
-  Future<void> requestPhoneLogin({required String phone}) {
-    return _repository.signInWithPhoneOtp(phone: phone);
-  }
-
-  @override
   Future<GoogleSignInResult> requestGoogleLogin({String? redirectAfterAuth}) {
     return _google.signIn(redirectTo: redirectAfterAuth);
   }
@@ -48,14 +43,6 @@ class AuthService implements LoginAuth {
     required String otp,
   }) async {
     await _repository.verifyEmailOtp(email: email, token: otp);
-  }
-
-  @override
-  Future<void> verifyPhoneLogin({
-    required String phone,
-    required String otp,
-  }) async {
-    await _repository.verifyPhoneOtp(phone: phone, token: otp);
   }
 
   /// Updates profile row and optional auth password.

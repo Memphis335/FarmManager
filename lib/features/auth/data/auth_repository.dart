@@ -57,17 +57,6 @@ class AuthRepository {
     );
   }
 
-  Future<AuthResponse> verifyPhoneOtp({
-    required String phone,
-    required String token,
-  }) {
-    return _client.auth.verifyOTP(
-      type: OtpType.sms,
-      phone: phone,
-      token: token,
-    );
-  }
-
   Future<UserProfile?> fetchProfile(String userId) async {
     final row = await _client
         .from('users_profiles')

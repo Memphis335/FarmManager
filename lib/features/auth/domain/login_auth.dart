@@ -6,13 +6,9 @@ abstract interface class LoginAuth {
     String? redirectAfterAuth,
   });
 
-  Future<void> requestPhoneLogin({required String phone});
-
   Future<GoogleSignInResult> requestGoogleLogin({String? redirectAfterAuth});
 
   Future<void> verifyEmailLogin({required String email, required String otp});
-
-  Future<void> verifyPhoneLogin({required String phone, required String otp});
 }
 
 /// How a Google attempt finished from the app's point of view.

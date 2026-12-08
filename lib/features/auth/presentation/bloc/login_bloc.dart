@@ -9,7 +9,6 @@ part 'login_state.dart';
 
 class LoginBloc extends Bloc<LoginEvent, LoginState> {
   LoginBloc(this._auth, {this.redirectAfterAuth}) : super(const LoginState()) {
-    on<LoginMethodChanged>(_onMethodChanged);
     on<LoginContactChanged>(_onContactChanged);
     on<LoginOtpChanged>(_onOtpChanged);
     on<LoginSendOtpRequested>(_onSendOtp);
@@ -22,10 +21,6 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
   /// Absolute URL to return to after Google or a magic link. Invite acceptance
   /// passes the `/invite?token=` URL. Null keeps the usual app origin.
   final String? redirectAfterAuth;
-
-  void _onMethodChanged(LoginMethodChanged event, Emitter<LoginState> emit) {
-    emit(state.copyWith(method: event.method, message: null, error: null));
-  }
 
   void _onContactChanged(LoginContactChanged event, Emitter<LoginState> emit) {
     emit(state.copyWith(contact: event.contact, error: null));
@@ -41,19 +36,13 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
   ) async {
     emit(state.copyWith(status: LoginStatus.sending, error: null));
     try {
-      if (state.method == LoginMethod.email) {
-        await _auth.requestEmailLogin(
-          email: state.contact.trim(),
-          redirectAfterAuth: redirectAfterAuth,
-        );
-      } else {
-        await _auth.requestPhoneLogin(phone: state.contact.trim());
-      }
-      final hint = state.method == LoginMethod.email
-          ? (kIsWeb
-                ? 'Open Inbucket, then use the 6-digit code here or click the magic link'
-                : 'Check your email for a code or magic link')
-          : 'Check your phone for a code';
+      await _auth.requestEmailLogin(
+        email: state.contact.trim(),
+        redirectAfterAuth: redirectAfterAuth,
+      );
+      final hint = kIsWeb
+          ? 'Open Inbucket, then use the 6-digit code here or click the magic link'
+          : 'Check your email for a code or magic link';
       emit(state.copyWith(status: LoginStatus.otpSent, message: hint));
     } catch (e) {
       emit(state.copyWith(status: LoginStatus.failure, error: _loginError(e)));
@@ -66,17 +55,10 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
   ) async {
     emit(state.copyWith(status: LoginStatus.verifying, error: null));
     try {
-      if (state.method == LoginMethod.email) {
-        await _auth.verifyEmailLogin(
-          email: state.contact.trim(),
-          otp: state.otp.trim(),
-        );
-      } else {
-        await _auth.verifyPhoneLogin(
-          phone: state.contact.trim(),
-          otp: state.otp.trim(),
-        );
-      }
+      await _auth.verifyEmailLogin(
+        email: state.contact.trim(),
+        otp: state.otp.trim(),
+      );
       emit(state.copyWith(status: LoginStatus.success));
     } catch (e) {
       emit(state.copyWith(status: LoginStatus.failure, error: _loginError(e)));
